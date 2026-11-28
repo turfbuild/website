@@ -504,7 +504,8 @@ first-run prompt, or `TURF_ACCEPT_EULA=yes`).
   releases 1.0 to 1.4 remain under the PolyForm Noncommercial License 1.0.0. Every rule on it comes
   from the text; change the text first, then the page.
 - **The limits' numbers** (workspaces, resources, GPUs, the small-business thresholds, the 30 and 90
-  days) appear on those two pages only; the docs install page (`docs/…/start/install.mdx`) may
+  days) appear on those two pages, and `/pricing/` carries the two limits (10 billable workspaces,
+  32 GPUs) and the billable-workspace definition in `/licensing/`'s words; the docs install page (`docs/…/start/install.mdx`) may
   carry them if it ever needs to, and today it links instead. Every other surface uses the license
   line and links: "Turf is free for individuals, education and small businesses within the
   Community limits, under the Turf Community Edition License 1.0. Government and larger
@@ -526,8 +527,15 @@ first-run prompt, or `TURF_ACCEPT_EULA=yes`).
   commented out, with that explanation.
 - **Still true, still said**: one binary, no license key, "No license server and no update check"
   (`/security/`, the air-gapped page). Never call Turf as a whole "open source": the `turf` CLI's
-  source is open under MPL-2.0, and Turf as it ships is proprietary. **No prices** anywhere, and
-  `/pricing/` names no paid plan. The Common Paper Pilot Agreement (free, 60 days) and the
+  source is open under MPL-2.0, and Turf as it ships is proprietary. **Prices appear on
+  `/pricing/` and its `llms.txt` line only** (since 2026-11-27):
+  Community (free within the limits), Starter ($5,000 a year up to 50 billable workspaces, $10,000
+  up to 100, limited support), Standard ($30,000 a year with 100 included, then $100 a workspace to
+  500 and $50 to 2,500, business-hours support), and a contact column, AI infrastructure &
+  Enterprise (per GPU server, 24x7, sovereign and air-gapped delivery), with no numbers. Every paid
+  button is "Talk to us" to `licensing@turf.build`. Other pages link `/pricing/` and state no price.
+  No discount or other price term goes on the site beyond these, and still no `offers` in
+  JSON-LD. The Common Paper Pilot Agreement (free, 60 days) and the
   commercial Software License Agreement paragraphs and `licensing@turf.build` are as they were
   before 1.5, and the telemetry sentence stays byte-identical to
   `headquarters/marketing/licensing.md`'s (a launch hard line).

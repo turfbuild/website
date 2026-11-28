@@ -1,21 +1,23 @@
 ---
 import Layout from '../layouts/Layout.astro';
-// Three ways to run Turf from release 1.5, in the site's voice: the Community Edition, an
-// evaluation or pilot, a commercial license. No prices and no plan names. The Community limits'
-// numbers are /licensing/'s and /license/v1/'s; this page only names the tiers and links there.
-const title = 'Turf — Pricing: Community Edition, evaluation, commercial';
+// The plans and their prices, the one page that carries them (llms.txt's Pricing line aside):
+// Community, Starter, Standard, and a contact column for AI infrastructure and enterprise. The
+// Community limits and the billable-workspace definition are /license/v1/'s, worded as
+// /licensing/ words them; change the terms first, then both pages. No discount, partner or
+// marketplace terms appear here. See "Content provenance" in CLAUDE.md.
+const title = 'Turf — Pricing: Community, Starter, Standard and enterprise';
 const description =
-  'One binary, three ways to run it: the free Community Edition, a 30-day evaluation or a 60-day pilot, and a commercial license for larger organizations.';
+  'Free within the Community limits. Starter from $5,000 a year, Standard at $30,000 with 100 billable workspaces, and AI infrastructure priced per GPU server.';
 ---
 
 <Layout title={title} description={description}>
   <section class="subhero">
     <div class="wrap">
       <p class="eyebrow"><span class="dot"></span> Pricing</p>
-      <h1>One binary. Three ways to run it.</h1>
-      <p class="lede">Every Turf™ build is the same binary with the same features. The tiers differ
-        by paper and support, never by features. There is no license key, and nothing in the binary
-        checks which one you are in.</p>
+      <h1>One binary. Every feature, on every plan.</h1>
+      <p class="lede">Every Turf™ build is the same binary with the same features. The plans differ
+        by size and support, never by features. There is no license key, and nothing in the binary
+        checks which plan you are on.</p>
     </div>
   </section>
 
@@ -23,52 +25,112 @@ const description =
     <div class="wrap">
       <div class="tiers">
         <div class="tier featured">
-          <span class="name">Community Edition</span>
+          <span class="name">Community</span>
           <div class="price">Free <small>· within the Community limits</small></div>
           <p class="blurb">For individuals, education, non-commercial open source projects and small
             businesses.</p>
           <ul>
+            <li>Up to 10 billable workspaces and 32 GPUs</li>
             <li>The full engine</li>
             <li>Download it; no sign-up</li>
             <li><a href="/community/">Community support</a></li>
-            <li>Updates as they ship</li>
           </ul>
           <div class="cta"><a class="btn primary" href="/get-started/">Get started</a></div>
         </div>
 
         <div class="tier">
-          <span class="name">Evaluation</span>
-          <div class="price">Free <small>· 30 days, or a 60-day pilot</small></div>
-          <p class="blurb">For any organization trying Turf, government included.</p>
+          <span class="name">Starter</span>
+          <div class="price">$5,000 <small>a year</small></div>
+          <p class="price-more">Up to 50 billable workspaces, or $10,000 a year up to 100.</p>
+          <p class="blurb">For any organization, government included, up to 100 billable
+            workspaces.</p>
           <ul>
-            <li>The full engine, in non-production, for 30 days with nothing to sign</li>
-            <li>For longer, a 60-day pilot with a direct support channel</li>
-            <li>The Common Paper Pilot Agreement: a one-page cover page</li>
-            <li>Rolls into a commercial license</li>
+            <li>The full engine, with updates</li>
+            <li>Limited support: email in business hours, a first response within 2 business days</li>
+            <li>2 named contacts and 12 tickets a year</li>
           </ul>
-          <div class="cta"><a class="btn ghost" href="mailto:licensing@turf.build?subject=Pilot">Start a pilot</a></div>
+          <div class="cta"><a class="btn ghost" href="mailto:licensing@turf.build?subject=Starter">Talk to us</a></div>
         </div>
 
         <div class="tier">
-          <span class="name">Commercial</span>
-          <div class="price">Subscription <small>· annual</small></div>
-          <p class="blurb">For government, larger organizations and use beyond the Community
-            limits.</p>
+          <span class="name">Standard</span>
+          <div class="price">$30,000 <small>a year</small></div>
+          <p class="price-more">100 billable workspaces included, then $100 a workspace to 500 and
+            $50 a workspace to 2,500.</p>
+          <p class="blurb">For platform teams that run Turf in production and grow past 100
+            workspaces.</p>
           <ul>
-            <li>The full engine, updates and support</li>
-            <li>A conformance warranty and IP indemnity</li>
-            <li>The Common Paper Software License Agreement</li>
+            <li>The full engine, with updates</li>
+            <li>Business-hours support</li>
+            <li>One price list from 100 to 2,500 billable workspaces</li>
+          </ul>
+          <div class="cta"><a class="btn ghost" href="mailto:licensing@turf.build?subject=Standard">Talk to us</a></div>
+        </div>
+
+        <div class="tier">
+          <span class="name">AI infrastructure &amp; Enterprise</span>
+          <div class="price">Per GPU server</div>
+          <p class="blurb">For GPU clouds and AI infrastructure, and for organizations that need more
+            than Standard.</p>
+          <ul>
+            <li>The full engine, with updates</li>
+            <li>24x7 support</li>
+            <li>Sovereign and air-gapped delivery</li>
             <li>Embedding Turf in your product: a redistribution license</li>
           </ul>
-          <div class="cta"><a class="btn ghost" href="mailto:licensing@turf.build?subject=Production%20license">Talk to us</a></div>
+          <div class="cta"><a class="btn ghost" href="mailto:licensing@turf.build?subject=AI%20infrastructure%20and%20Enterprise">Talk to us</a></div>
         </div>
       </div>
 
-      <p class="foot-note">This page lists no prices: for a commercial license, write to
-        <a href="mailto:licensing@turf.build">licensing@turf.build</a>. Who the Community Edition
-        covers, its limits, the agreements and the telemetry disclosure are on the
+      <p class="foot-note">Prices are in US dollars a year, paid in advance, for self-hosted Turf with
+        every feature. Every paid plan is a commercial license on the Common Paper Software License
+        Agreement: an annual subscription that includes updates, support, a conformance warranty and
+        IP indemnity.</p>
+    </div>
+  </section>
+
+  <section class="section alt" id="starter-or-standard">
+    <div class="wrap prose">
+      <h2>Starter or Standard?</h2>
+      <p>At 100 billable workspaces, Starter is $10,000 a year and Standard is $30,000. The engine
+        and its features are the same. Standard adds two things:</p>
+      <ul>
+        <li><strong>Business-hours support.</strong> Starter’s limited support is email only, with a
+          first response within 2 business days, 2 named contacts, 12 tickets a year and standard
+          terms; it leaves out calls, configuration help and security questionnaires.</li>
+        <li><strong>Room to grow.</strong> Starter stops at 100 billable workspaces. Standard goes on
+          at $100 a workspace to 500 and $50 a workspace to 2,500.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="billable-workspaces">
+    <div class="wrap prose">
+      <h2>Billable workspaces</h2>
+      <p>A production workspace is one that manages production infrastructure. Workspaces used only
+        for development, staging, testing or previewing a change are not counted. Billable
+        workspaces is the greater of two numbers: how many production workspaces you run, and the
+        resources they manage, divided by 1,000 and rounded up.</p>
+      <p>The Community limits also count GPUs: every GPU in the infrastructure Turf manages, in
+        production or not. Beyond 32 GPUs, Turf is priced per GPU server.</p>
+      <p>Who the Community Edition covers, the limits and the 90-day grace period are on the
         <a href="/licensing/">licensing page</a>, and the binding terms are at
         <a href="/license/v1/">turf.build/license/v1</a>.</p>
     </div>
   </section>
+
+  <section class="section alt" id="evaluation">
+    <div class="wrap prose">
+      <h2>Trying Turf first?</h2>
+      <p>Any organization, government included, can evaluate Turf in non-production for 30 days with
+        nothing to sign. For longer, a free 60-day pilot under the Common Paper Pilot Agreement adds a
+        direct support channel and rolls into a commercial license.</p>
+      <p class="ctas"><a class="btn primary" href="mailto:licensing@turf.build?subject=Pilot">Start a pilot</a></p>
+    </div>
+  </section>
 </Layout>
+
+<style>
+  /* A single CTA under a prose block, as on /licensing/. */
+  .ctas { margin-top: 18px; }
+</style>
