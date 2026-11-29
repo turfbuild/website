@@ -62,6 +62,16 @@ merges it, and never leaves the server. It is the place for a key provider confi
 the configuration. A key provider's own credentials (an `aws_kms` or `gcp_kms` key, an `openbao`
 token) come from the server's environment too, as a backend's do. mise never supplies either.
 
+Turf hands the `encryption` block to the OpenTofu framework unchanged, so each key provider takes
+its own options, these three among them:
+
+- **`aws_kms`** takes `encryption_context`, a map of strings sent with every GenerateDataKey and
+  Decrypt. It is stored in the key metadata, and a decrypt uses the stored value.
+- **`gcp_kms`** takes `additional_authenticated_data`, a base64 string of at most 64 KiB decoded,
+  sent on encrypt and decrypt. It is not stored, so the configured value must match on every decrypt.
+- **`openbao`** takes `associated_data`, a base64 string sent with data-key generation and decrypt.
+  It is stored in the key metadata.
+
 ## What it does not cover
 
 The block protects the backend's store. In the words of Turf's own reference:

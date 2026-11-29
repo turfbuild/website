@@ -106,6 +106,8 @@ provider_installation {
 With no `direct` block, nothing is fetched from a public registry. A network mirror and an OCI mirror
 work the same way; see
 [State backend, registries and mirrors](/docs/environment/registries-and-mirrors/#provider-mirrors).
+An OCI mirror's credentials are in
+[OCI registries](/docs/environment/registries-and-mirrors/#oci-registries).
 
 `provider_describe` installs through the same block, so it works from the mirror. `provider_search`
 needs a registry's search service: under `TURF_OFFLINE` it is off, unless `TURF_REGISTRY_API_URL`
@@ -114,7 +116,9 @@ names one inside your network.
 ## Modules
 
 Modules have no mirror setting. A module source must be reachable from the server and the engine:
-a path in the configuration, a git host inside your network, or a private registry
+a path in the configuration, a git host inside your network, an `oci://` source on a registry
+inside your network ([OCI registries](/docs/environment/registries-and-mirrors/#oci-registries)), or
+a private registry
 ([tokens](/docs/environment/registries-and-mirrors/#registry-and-remote-backend-tokens)).
 Rewrite a public registry source to one of those before the configuration crosses over.
 

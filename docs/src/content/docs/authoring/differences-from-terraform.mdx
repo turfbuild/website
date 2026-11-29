@@ -30,6 +30,7 @@ something.
 | `count` or `for_each` on an ephemeral resource | One ephemeral resource per instance. |
 | The `cloud` block | A `backend "remote"` for state storage and locking, with the workspace's execution mode `local`. |
 | Test files (`*.tftest.hcl`) in the configuration directory | Keep them out of the directory Turf plans; run them with `tofu test`. |
+| Symbol libraries (`symbols` blocks and `symbols::` calls) | The expression written in place of the call. |
 | A `count` whose only unknown is an impure function (`timestamp()`, `uuid()`) | A known value, such as a variable. |
 
 Turf actions and provider actions are in [Actions and overlays](/docs/authoring/actions-and-overlays/).

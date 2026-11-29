@@ -481,6 +481,20 @@ for 24 hours, which `apply({ workspace_alias, planfile, plan_digest })` applies,
 another server with its own credentials (`--tier`), after checking the state, the configuration
 and the digest have not moved. It is engine-held, not a `.tfplan` file on disk, and the note says so.
 
+For 1.6 (prepared 2026-11-29, to publish with the release) the Turf column moves to 1.6: the base
+moves from OpenTofu 1.12.9 to 1.13.10. Sources: the OpenTofu 1.13.10 CHANGELOG, turf-engine's
+`engine/tier2.go` (the symbol-library refusal) and the fork's OCI install tests. What it adds:
+a `convert` and `assume*` row (Terraform ➖, from its function index: neither exists), a symbol
+libraries row (OpenTofu ✅, a feature only in OpenTofu; Turf ➖, not supported, never ⛔: Eron
+2026-11-29, red reads as a problem; the language block that enables it goes unmentioned), and an OCI registries row (Terraform ➖, from its CLI configuration and
+module sources docs: no `oci_mirror`, no `oci://`). The `module` row names OCI sources and an OCI
+digest as a pin, the encryption row names the three 1.13 key-provider options, and the
+`prevent_destroy` row says "as OpenTofu honors it", with no version. OCI credentials are their own
+thing: `TF_TOKEN_<host>` and `turf login` never apply, and a Docker credential helper works. The
+`credentials_helper` block works for host tokens too (the fork reads it); the only limit is that
+`turf login` does not store a token through one. Never write "credentials helpers are not
+supported". The baselines stayed at Terraform 1.16 and OpenTofu 1.13.
+
 `pages/telemetry.astro` mirrors turf's public `docs/telemetry.md`
 (`github.com/turfbuild/turf`) field for field: every field, value, switch and precedence rule is
 copied exactly, and only the layout is the site's. When the engine's telemetry schema changes, the
@@ -562,7 +576,8 @@ page has the entry. Homebrew comes second, described by what it adds
 (the `turf` CLI and an engine that starts at login), with `brew services start turf` as an optional
 last line; the install script is third. Those lines, the four client commands and the JSON entry are
 the same bytes wherever they appear. Keep `@2`, never show add-mcp's own `-y` (`npx -y` is npm's),
-and say "macOS or Linux" with no Windows claim either way. The server starts the engine when a tool
+and say "macOS 13 or later or on Linux" (Turf 1.6 is built with Go 1.27, whose floor is macOS 13
+Ventura; Linux is unchanged, and Turf ships no 32-bit builds) with no Windows claim either way. The server starts the engine when a tool
 first needs it: never write that the Homebrew service is required or that the server never starts
 the engine, and never imply provider credentials need no setup: point at
 `docs/…/environment/provider-environment.mdx` (an engine the server started has a small fixed
@@ -657,7 +672,8 @@ The docs pages are `/docs/concepts/drift/` and `/docs/using/drift/`; the sensor 
 until it ships, so nothing links one.
 Still to come: a console still of the Drift tab from a real run (the grid tile's right half, and
 under the home figure), and a `/demo/` hub entry once a recording exists. The compatibility page's
-Turf column, with its description and eyebrow, moved from 1.3 to 1.5 on 2026-11-16.
+Turf column, with its description and eyebrow, moved from 1.3 to 1.5 on 2026-11-16, and to 1.6 on
+2026-11-29 (prepared, to publish with the release).
 
 ## Working style the user expects
 

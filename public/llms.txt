@@ -23,7 +23,7 @@ it to your agent in two commands, after reading the license terms
 (https://turf.build/license/v1/): `npx -y @turfbuild/turf-mcp-server license accept` downloads Turf
 in the terminal (about a minute) and records the acceptance once, then
 `npx add-mcp@2 @turfbuild/turf-mcp-server --name turf -g` registers the server with the agents on
-the machine (Node 18 or later; macOS or Linux, arm64 or x64). npm brings the server and its engine,
+the machine (Node 18 or later; macOS 13 or later or Linux; arm64 or x64). npm brings the server and its engine,
 and the engine starts when a tool first needs it, quickly once the download is done. Homebrew adds the
 standalone CLI agent (`turf`), run with your own model key, and an engine that starts at login:
 `brew install restatedev/tap/restate-server turfbuild/tap/turf`, then
@@ -65,7 +65,7 @@ The Turf docs are at https://turf.build/docs/ (one current version; features tha
 - [Metal to Tokens](https://turf.build/reference-architectures/metal-to-tokens/): a reference architecture for managed GPU cloud infrastructure, as code — a neocloud from pools of inventory to a cluster that has passed NVCRE certification, with day 2 on the provider's runbook. The PDF: https://get.turf.build/papers/turf-neocloud-reference-architecture.pdf
 - [Pull Request to Production](https://turf.build/reference-architectures/pull-request-to-production/): a reference architecture for Terraform delivery on GitHub Agentic Workflows, with an agent in the pipeline — the plan judged by a policy in plain language on every pull request, approved as that exact plan, verified from inside the apply through a turf action, promoted by GitHub Environment; the pipeline is public at https://github.com/turfbuild/turf-agentic-workflows. The PDF: https://get.turf.build/papers/turf-pull-request-to-production.pdf
 - [Agentic IaC for Platform Teams](https://turf.build/reference-architectures/agentic-iac-for-platform-teams/): a reference architecture for Turf on kagent 1.0 — ask for infrastructure in the kagent chat, read the plan and approve it, and the cluster provisions it: cloud resources, clusters, anything with a Terraform provider. The agent plans, a person approves, only Turf's engine holds the cloud key; the example is public at https://github.com/turfbuild/turf-kagent. The PDF: https://get.turf.build/papers/turf-agentic-iac-for-platform-teams.pdf
-- [Compatibility](https://turf.build/compatibility/): where Turf 1.5 is ahead of Terraform 1.16 and OpenTofu 1.13 — durable runs on Restate, encryption at rest, OpenTelemetry, provider calls that scale out, Terraform actions with overlays, turf actions, multi-round convergence, continuous drift detection — and an honest three-way matrix of every construct, with what is refused and what is coming soon.
+- [Compatibility](https://turf.build/compatibility/): where Turf 1.6 is ahead of Terraform 1.16 and OpenTofu 1.13 — durable runs on Restate, encryption at rest, OpenTelemetry, provider calls that scale out, Terraform actions with overlays, turf actions, multi-round convergence, continuous drift detection — and an honest three-way matrix of every construct, with what is refused and what is coming soon.
 - [Demos](https://turf.build/demo/): three public examples to run yourself, with their walkthroughs, then two recordings from before 1.0.
 
 The home page's feature grid (https://turf.build/#features) scores
