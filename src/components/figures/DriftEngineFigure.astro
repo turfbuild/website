@@ -2,8 +2,8 @@
 // Drift detection in the engine's own terms, for /engine/#drift: the sweep as the engine's own
 // durable timer over every managed object; the engine between runs (settle, one confirming
 // provider read per object, classify, the notice); the read budget every background read draws
-// on, per provider; and the in-cluster sensor (read-only, dials out, sends identities and change
-// kinds, never an object body). The sensor is not shipped (2026-11-26): its box and its signals
+// on, per provider; and the in-cluster watcher (read-only, dials out, sends identities and change
+// kinds, never an object body). The watcher is not shipped (2026-11-26): its box and its signals
 // arrow are dashed and it carries the COMING SOON tag, and the caption beside the figure says what
 // is shipped and what is coming. Drawn on its own, not inside EngineArchitectureFigure: that figure
 // is full, and an arrow back from the cluster would cross its fan-out. The sweep and the read
@@ -21,10 +21,10 @@ const targets = [
 ];
 ---
 
-<svg class="fig" viewBox="0 0 720 304" role="img" aria-label="Drift detection in the engine. The sweep, the engine's own durable timer, sends every managed object of any provider to the confirming read over a cycle you set, and pauses while a run holds the workspace. In the engine, between runs, confirm makes one provider read per object; classify compares it against your Terraform configuration; what holds up is a drift notice with a class and the changed paths, never values, and noise is recorded and wakes nobody. Every background read draws on a read budget per provider, shared by all workspaces, before it reaches cloud APIs, DNS or the cluster. The notice reaches your agent over MCP through watch and status, and the console and a webhook carry it too. Marked coming soon and drawn dashed: in a Kubernetes cluster, the sensor watches the objects one workspace manages; it is read-only, with get, list and watch, and it dials out to the engine: nothing dials in, and what leaves the cluster is identities and change kinds, never an object body; its signals settle on a durable timer, so a burst is one read.">
+<svg class="fig" viewBox="0 0 720 304" role="img" aria-label="Drift detection in the engine. The sweep, the engine's own durable timer, sends every managed object of any provider to the confirming read over a cycle you set, and pauses while a run holds the workspace. In the engine, between runs, confirm makes one provider read per object; classify compares it against your Terraform configuration; what holds up is a drift notice with a class and the changed paths, never values, and noise is recorded and wakes nobody. Every background read draws on a read budget per provider, shared by all workspaces, before it reaches cloud APIs, DNS or the cluster. The notice reaches your agent over MCP through watch and status, and the console and a webhook carry it too. Marked coming soon and drawn dashed: in a Kubernetes cluster, the watcher watches the objects one workspace manages; it is read-only, with get, list and watch, and it dials out to the engine: nothing dials in, and what leaves the cluster is identities and change kinds, never an object body; its signals settle on a durable timer, so a burst is one read.">
   <rect x="0.5" y="0.5" width="719" height="303" rx="12" class="f-ground s-hair"/>
 
-  <!-- the cluster and its sensor: coming soon, so dashed and tagged -->
+  <!-- the cluster and its watcher: coming soon, so dashed and tagged -->
   <rect x="14.5" y="40.5" width="192" height="164" rx="10" class="f-none s-hair" stroke-dasharray="4 3"/>
   <text x="26" y="56" class="t-cap">A KUBERNETES CLUSTER</text>
   <rect x="26.5" y="64.5" width="168" height="34" rx="8" class="f-panel s-hair"/>
@@ -33,7 +33,7 @@ const targets = [
   <line x1="110.5" y1="99" x2="110.5" y2="112" class="s-part" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#a-part)"/>
   <text x="118" y="109" class="t-m7 f-muted">watch</text>
   <rect x="26.5" y="114.5" width="168" height="48" rx="8" class="f-panel s-part" stroke-dasharray="4 3"/>
-  <text x="38" y="131" class="t-name f-part">the sensor</text>
+  <text x="38" y="131" class="t-name f-part">the watcher</text>
   <rect x="118" y="120" width="70" height="14" rx="7" class="f-partbg"/>
   <text x="153" y="130" text-anchor="middle" class="t-m7 f-part">COMING SOON</text>
   <text x="38" y="143" class="t-m7 f-muted">read-only: get · list · watch</text>

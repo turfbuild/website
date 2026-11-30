@@ -161,10 +161,10 @@ are reworded), and two for continuous drift detection: DriftFigure
 (home; drawn twice, left to right and, below 560px, top to bottom, switched by `.fig.when-wide` /
 `.fig.when-narrow`, which is safe because it defines no ids) and DriftEngineFigure (`/engine/#drift`:
 the sweep, the confirming read and the read budget, drawn solid because they are built, where the
-architecture figure's flow-control valve stays dashed; the in-cluster sensor is not shipped, so since
+architecture figure's flow-control valve stays dashed; the in-cluster watcher is not shipped, so since
 2026-11-26 its box and its signals arrow are dashed and tagged `COMING SOON`, and the `.figcap` says
-the sweep is shipped and the sensor is coming; the home DriftFigure draws the sweep as its one
-signal source and no sensor). Geometry is the paper's; every `fill`/`stroke` is a
+the sweep is shipped and the watcher is coming; the home DriftFigure draws the sweep as its one
+signal source and no watcher). Geometry is the paper's; every `fill`/`stroke` is a
 class from the `.f-*`/`.s-*` utilities and every text a `.t-*` class, so the figures re-theme (never
 `fill="#…"` or `fill="var(--…)"` attributes). Marker defs live in `components/FigureDefs.astro`,
 rendered once per page at the top of the layout slot (`position:absolute`, not `display:none`:
@@ -638,13 +638,13 @@ continuous-drift design as built and the deployment skill's drift reference
 (private repos: no internal name is carried over). What exists and may be said in the present
 tense: the sweep for any provider, confirm and classify, notices,
 `watch`/`status`/`drift` over MCP, the console's Drift tab, the scoped plan (`refresh_drift`), a
-webhook. **The in-cluster sensor is coming soon** (Eron, 2026-11-26): the sweep is the one signal
+webhook. **The in-cluster watcher is coming soon** (Eron, 2026-11-26): the sweep is the one signal
 that ships, and the component that reports changes in a Kubernetes cluster as they happen lands
-later. It is a "sensor", by name the "Turf sensor for Kubernetes" (never "Turf Kubernetes sensor";
-"feed" was its earlier name); any sender of signals is a "source". At the capability level it carries the site's
+later. It is a "watcher", by name the "Turf watcher for Kubernetes" (never "Turf Kubernetes watcher";
+"feed", then "sensor" until 2026-11-30, were its earlier names; its artifact is `turf-watcher-kubernetes`); any sender of signals is a "source". At the capability level it carries the site's
 coming-soon markers (the pill in the home band's ticklist and on its `/engine/#drift` beat, the tag
 in DriftEngineFigure, "coming soon" in the compatibility note and `llms.txt`), with no version and
-no date; the fleet use case's Day 2 beat names "a sensor in each cluster" in the present tense, as
+no date; the fleet use case's Day 2 beat names "a watcher in each cluster" in the present tense, as
 use-case narratives do. An example notice's `source` is `"sweep"`. Never implied: the engine applying a fix on its own (it detects and notifies; "Nothing runs
 off-plan"), event feeds for cloud audit logs, object-level drift inside a Helm release, or a watch on
 Helm releases at all (the sweep reads a `helm_release` through its provider). No number or speed
@@ -661,7 +661,7 @@ revert goes to a person), the Day 2 beats of use cases 01 to 04, `/engine/#drift
 and two workflow rows on `/compatibility/` (HashiCorp's health assessments described from
 developer.hashicorp.com/terraform/cloud-docs/workspaces/health: a speculative plan per workspace on a
 schedule, notifications, nothing modified; `-minimal-refresh` is Terraform 1.17), and `llms.txt`.
-The docs pages are `/docs/concepts/drift/` and `/docs/using/drift/`; the sensor has no docs page
+The docs pages are `/docs/concepts/drift/` and `/docs/using/drift/`; the watcher has no docs page
 until it ships, so nothing links one.
 Still to come: a console still of the Drift tab from a real run (the grid tile's right half, and
 under the home figure), and a `/demo/` hub entry once a recording exists. The compatibility page's
