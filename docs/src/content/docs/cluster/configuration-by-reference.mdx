@@ -85,7 +85,11 @@ init({
 config_source: "oci://ghcr.io/turfbuild/turf-examples/package//terraform/aws/lambda-fleet?digest=sha256:…"
 ```
 
-- `source` and `path` cannot be given together.
+When the source named a tag, `requested_source` carries it as given, beside the pinned
+`config_source`.
+
+- `source` and `path` cannot be given together, and neither can `source` and `upgrade`: the lock file
+  is the package's.
 - Every later tool names the configuration by its alias, as for a directory.
 - The server names the configuration to the engine by the pinned source. The engine never sees a tag.
 
@@ -122,8 +126,12 @@ A new version needs no restart and no change to a pod spec:
 
 1. Publish the package under a new tag.
 2. `init` again, with the new tag or its digest, on the same alias.
-3. `open` again, for each workspace.
+3. `open` again, for each workspace. The open moves the workspace to the new version, and its result
+   names the version it was on as `moved_from`.
 4. Run `up`. It plans the difference against the same state.
+
+Until a workspace is opened again it stays on the version it was opened with, and `status` says so:
+its entry carries `config_moved`, with the source the alias now names.
 
 ```text
 init({
@@ -188,6 +196,8 @@ env:
 - **Every replica runs with the same value.**
 - **A server with no `--restate-url` defaults to `*`**, and passes its value to the local engine it
   starts on demand. On a laptop a source works with nothing set.
+- **The local engine admits any repository however it was started**, by a server or as a service,
+  unless `TURF_ENGINE_CONFIG_SOURCES` is set for it. An empty value admits none.
 
 The setting exists because a configuration runs its providers with the engine's credentials at plan
 time, before any approval, and a request can name any repository the engine can pull from. So the
