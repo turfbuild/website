@@ -171,7 +171,9 @@ issues only repository-scoped tokens works.
 **Each process fixes a repository's credential source for its life.** A helper is asked again for
 each new token; a password in a file is read once, so after you change one, restart the server and
 the engine, as for a [mirror](/docs/environment/registries-and-mirrors/#provider-mirrors). Where a
-registry's passwords expire, use its credential helper.
+registry's passwords expire, use its credential helper; in a cluster, where Turf's image carries
+none, restart the pods after each rotation
+([Credentials in a cluster](/docs/cluster/credentials/#the-cli-configuration)).
 
 **Pin an `oci://` module by digest,** with `?digest=sha256:…` on the source. A tag can move, and
 with several engine replicas a module two replicas fetch differently fails the round.
