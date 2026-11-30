@@ -18,11 +18,16 @@ the `turf` Homebrew service, in a terminal, or as a deployment of your own.
 By default the server starts the engine when a tool first needs it. That engine has a small fixed
 environment, the same whichever agent or shell the server came from:
 
-- `HOME`, `USER`, `LOGNAME`, `SHELL` and `TMPDIR`;
+- `HOME`, `USER`, `LOGNAME`, `SHELL` and `TMPDIR`, and on Linux `XDG_RUNTIME_DIR` and `LANG`;
 - the `TURF_*` settings (all but `TURF_MCP_AUTH_TOKEN` and `TURF_PROVIDER_ENV`), `DO_NOT_TRACK` and
   `CI`, from the server's environment;
-- `TF_PLUGIN_CACHE_DIR` and `TF_CLI_CONFIG_FILE`, from the server's environment;
-- a `PATH` of Homebrew's and the system's directories.
+- the settings the server and the engine must agree on, from the server's environment, each made
+  absolute against the server's working directory: `TF_PLUGIN_CACHE_DIR`, `TF_CLI_CONFIG_FILE`,
+  `TERRAFORM_CONFIG` (the same setting under its older name), `XDG_CONFIG_HOME` (where the CLI
+  configuration and an OCI `containers/auth.json` are found) and `XDG_DATA_HOME` (where `credentials_helper`
+  plugins and implied provider mirrors are found);
+- a `PATH` of Homebrew's and the system's directories. An OCI credential helper, such as
+  `docker-credential-ecr-login`, must be in one of them.
 
 Nothing else of your session is in it. Providers get what they need in one of these ways:
 
@@ -36,6 +41,10 @@ Nothing else of your session is in it. Providers get what they need in one of th
   or a tool version, goes in that directory's mise environment: see
   [Per-configuration environment with mise](/docs/environment/mise/).
 - **Provider arguments** in the configuration, [below](#provider-arguments-win).
+
+Proxy and CA settings (`HTTPS_PROXY`, `NO_PROXY`, `SSL_CERT_FILE`, `SSL_CERT_DIR`) do not reach this
+engine. An engine that needs them is one you run yourself:
+[the Homebrew service](#the-homebrew-service) or [an engine in a terminal](#an-engine-in-a-terminal).
 
 The Homebrew service and `turf.env` are for what the engine itself needs: a proxy, a `PATH` with
 extra tools, a registry token for the engine's own installs.
