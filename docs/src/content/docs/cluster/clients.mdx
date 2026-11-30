@@ -48,7 +48,8 @@ claude mcp add --transport http turf http://localhost:3000/mcp \
 
 A port-forward reaches the pod through the API server, past the cluster's network plugin, so the
 server's NetworkPolicy need not admit you: the token is what you show. Paths you name to `init` are
-paths in the server's pod, such as `/turf/config`, not on your laptop. With `TURF_CONSOLE_URL` set to
+paths in the server's pod, such as `/turf/config`, not on your laptop. A configuration taken
+[by reference](/docs/cluster/configuration-by-reference/) has no path: name its `oci://` source to `init`. With `TURF_CONSOLE_URL` set to
 `http://localhost:8873` on the server and the console forwarded too, the `console_url` in every result
 opens in your browser ([The console in a cluster](/docs/cluster/console/)).
 
@@ -93,7 +94,10 @@ in the cluster, which settles three things:
 
 - **The configuration.** The engine reads each configuration itself, so it must find it: at the same
   path the server names, or below `turf-engine --workdir`, with the server's `--workdir` set to the
-  directory holding the same layout.
+  directory holding the same layout. A configuration taken
+  [by reference](/docs/cluster/configuration-by-reference/) has no path to agree on: the server on your laptop
+  and the engine in the cluster each fetch the package from its registry. Both need `--config-sources`
+  to admit its repository, and both need the registry's credentials for a private one.
 - **Credentials.** The state backend's credentials and `TF_VAR_` come from your laptop's environment,
   where the server runs. Providers still run in the engine, with the engine pod's credentials.
   Variables your server names in `TURF_PROVIDER_ENV` are sent there too, and a path among them names

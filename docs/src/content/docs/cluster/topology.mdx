@@ -14,7 +14,7 @@ over HTTP: an agent running in the cluster, Claude Code through a port-forward, 
 the server starts restate-server, the engine and the console for you; in a cluster each one is
 a workload you deploy.
 
-<ClusterTopologyFigure caption="<b>The pieces.</b> Only the server faces clients; the engine faces the cloud; the configuration is mounted in both." />
+<ClusterTopologyFigure caption="<b>The pieces.</b> Only the server faces clients; the engine faces the cloud; the configuration is mounted in both, or fetched by each." />
 
 ## The MCP server
 
@@ -81,10 +81,15 @@ reaches it at, and every result the server hands a client carries a `console_url
 
 ## The configuration
 
-The server and the engine each read the configuration themselves. Mount it at the same path in the
-server's pod and in every engine pod (the [minimal manifests](/docs/cluster/manifests/) use
-`/turf/config`, turf-kagent `/turf/examples`) and nothing more is needed: the engine reads the path the
-server names.
+The server and the engine each read the configuration themselves. They get it in one of two ways:
+mounted at the same path in both, or [by reference](#by-reference), each fetching the same package
+from an OCI registry.
+
+### Mounted
+
+Mount the configuration at the same path in the server's pod and in every engine pod (the
+[minimal manifests](/docs/cluster/manifests/) use `/turf/config`, turf-kagent `/turf/examples`) and
+nothing more is needed: the engine reads the path the server names.
 
 A [configuration image](/docs/cluster/images/#configuration-images) is one way to mount it: the
 configuration directory at the root of an otherwise empty OCI image, mounted read-only as a
@@ -104,6 +109,23 @@ both or neither, each to the directory that holds the same layout (`TURF_WORKDIR
 `TURF_ENGINE_WORKDIR` in the environment). The server names each configuration's path below its own
 `--workdir`, and the engine reads it below its own. Mount the configuration, and everything it reaches
 by a relative path, the same way under both. `init` then refuses a configuration outside `--workdir`.
+
+### By reference
+
+`init` takes an `oci://` source in place of a path: a module package in an OCI registry, which `init`
+pins to a digest. The server and each engine process fetch the package for themselves and verify it
+against the digest, so nothing is mounted, no path has to agree, and `--workdir` plays no part.
+
+- **The engine fetches only from the repositories `--config-sources` names**
+  (`TURF_ENGINE_CONFIG_SOURCES`), the same value on every replica. Unset, it fetches from none and
+  refuses a convergence that names a source.
+- **A replica that does not hold the package fetches it** into its own `--data-dir`: one that did not
+  plan the round, or one restarted onto an empty data directory.
+- **A change to the configuration is a new tag.** `init` again on the same alias, then `open`; no pod
+  restarts.
+
+The rules for a read-only configuration hold here too: the lock file is in the package, and the state
+lies outside it. See [Configurations by reference](/docs/cluster/configuration-by-reference/).
 
 ## State
 

@@ -84,7 +84,17 @@ Turf actions and provider actions are in [Actions and overlays](/docs/authoring/
 - **`list` is refused** when the backend body reads `terraform.workspace`.
 - **`path.cwd` is the configuration directory,** as `tofu` gives it when run inside that directory, not
   a launch directory, which an MCP client does not have. Give paths a module resolves against
-  `path.cwd` relative to the configuration directory, or use `path.module` and `path.root`.
+  `path.cwd` relative to the configuration directory, or use `path.module` and `path.root`. For a
+  configuration taken by reference, `path.cwd` and `abspath()` contain the package manifest's digest,
+  so an argument built from them changes with every version; `path.root` and `path.module` are
+  spelled relative and do not change.
+- **A configuration from an OCI package is read in place, not copied.**
+  `tofu init -from-module=oci://…` copies the selected subdirectory into the working directory,
+  leaves out hidden files, the dependency lock file among them, and writes a new lock file. `init`
+  with `source` takes the same package by reference and reads it whole: the package's
+  `.terraform.lock.hcl` selects the providers, and a root at a subdirectory may call a module
+  elsewhere in the package by a relative path. Only `oci://` sources are taken this way, and no form
+  copies a source into a directory. See [Configurations by reference](/docs/cluster/configuration-by-reference/).
 - **`TF_DATA_DIR` is the MCP server's setting alone.** It applies to `init`'s own install; the engine
   installs under a data directory of its own, one per workspace, never in the configuration. `init`
   refuses a second configuration on a data directory another already uses, as an absolute
