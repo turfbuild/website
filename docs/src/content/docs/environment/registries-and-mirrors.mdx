@@ -123,12 +123,15 @@ that fails the same way.
 
 ## OCI registries
 
-Providers and modules can both install from an OCI registry.
+Providers, modules and whole configurations can all come from an OCI registry.
 
 - **Providers** come through an `oci_mirror` block in `provider_installation`. Its
   `repository_template` maps a provider's address to a repository.
 - **Modules** install from an `oci://` source. So does a registry module whose package lives in an
   OCI registry.
+- **Whole configurations** come by reference: `init` takes an `oci://` `source` in place of a
+  `path`, and the server and every engine fetch the package for themselves. See
+  [Configurations by reference](/docs/cluster/configuration-by-reference/).
 
 ```hcl title="~/.tofurc"
 provider_installation {
@@ -156,7 +159,8 @@ oci_credentials "registry.example.com/opentofu-providers" {
   where `podman login` writes. `DOCKER_CONFIG` is not read.
 - Docker credential helpers, the `docker-credential-<name>` programs those files name.
 
-The most specific match wins. `TF_TOKEN_<host>` and `turf login` do not apply to an OCI registry.
+The most specific match wins, and the same credentials serve all three: providers, modules and
+configurations. `TF_TOKEN_<host>` and `turf login` do not apply to an OCI registry.
 
 **A helper on an engine the server started** runs from that engine's fixed `PATH`, Homebrew and the
 system directories, and with its fixed environment. A helper installed elsewhere, or one that needs
@@ -168,12 +172,15 @@ Docker files off.
 **One token per repository.** Each repository authenticates with its own token, so a registry that
 issues only repository-scoped tokens works.
 
-**Each process fixes a repository's credential source for its life.** A helper is asked again for
-each new token; a password in a file is read once, so after you change one, restart the server and
-the engine, as for a [mirror](/docs/environment/registries-and-mirrors/#provider-mirrors). Where a
-registry's passwords expire, use its credential helper; in a cluster, where Turf's image carries
-none, restart the pods after each rotation
-([Credentials in a cluster](/docs/cluster/credentials/#the-cli-configuration)).
+**A changed credential is used at the next fetch.** The server and the engine read
+`oci_credentials` blocks and Docker-style config files each time they fetch from a repository, and
+ask a credential helper each time. A rotated password, or credentials added after a registry
+refused a request, need no restart. The `provider_installation` block is different: each reads it
+once, at start, as for a [mirror](/docs/environment/registries-and-mirrors/#provider-mirrors).
+
+Replace a credentials file in one step, as `docker login` and a Kubernetes volume do. A fetch that
+reads a file while it is being rewritten in place can find it empty, and go without its credentials.
+In a cluster, see [Credentials in a cluster](/docs/cluster/credentials/#the-cli-configuration).
 
 **Pin an `oci://` module by digest,** with `?digest=sha256:…` on the source. A tag can move, and
 with several engine replicas a module two replicas fetch differently fails the round.

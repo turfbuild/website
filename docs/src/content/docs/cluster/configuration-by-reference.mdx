@@ -30,8 +30,9 @@ Take a configuration by reference when:
 - the server and the engine do not run side by side, such as a server on a laptop driving an engine
   in a cluster.
 
-Mount the configuration when its registry issues only short-lived tokens
-([What it does not do](#what-it-does-not-do)), or when it already reaches the pods as a volume.
+Mount the configuration when its registry issues only short-lived tokens and nothing refreshes the
+credentials Turf reads ([What it does not do](#what-it-does-not-do)), or when it already reaches the
+pods as a volume.
 
 ## Publish a package
 
@@ -223,8 +224,8 @@ A private package is fetched with OCI registry credentials, the same ones `oci:/
 
 - **The server and every engine process need them.** The server fetches the package for `init`, and
   each engine process fetches it for itself.
-- **A password in a file is read once per process.** Restart the server and the engine after
-  changing one.
+- **A changed credential is used at the next fetch**, with no restart: a rotated password, or
+  credentials added after a registry refused.
 - **A registry's 401 or 403 is a refusal** that names the repository.
 
 Where the files are read, and how to mount them on both pods:
@@ -250,6 +251,7 @@ Turf has no form that copies a source into a directory.
   configuration image cannot be named as one.
 - **Signatures are not verified**, by Turf or by OpenTofu. Sign a package with cosign and verify it
   out of band if you need to. Pinning by digest is what binds a run to bytes.
-- **Short-lived registry tokens are impractical in a cluster.** A cloud registry's tokens (ECR, GAR,
-  ACR) expire, credentials are read once per process, and Turf's image carries no credential
-  helpers. Public packages, and registries with static credentials, work.
+- **Short-lived registry tokens need a refresher in a cluster.** A cloud registry's tokens (ECR, GAR,
+  ACR) expire, and Turf's image carries no credential helpers, so something must rewrite the mounted
+  Secret before a token expires. A refreshed Secret is read at the next fetch. Public packages, and
+  registries with static credentials, work as they are.
