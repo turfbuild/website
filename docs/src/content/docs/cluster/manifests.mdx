@@ -531,9 +531,9 @@ spec:
             name: turf-cli-config
 ```
 
-Adapted from turf-kagent's `engine.yaml`. There the engine also holds an AWS key, mounts the examples
-image at `/turf/examples`, and runs fewer, larger pods for the AWS provider (`maxScale: 2`,
-`target: 20`).
+Adapted from turf-kagent's `engine.yaml`. There the engine also holds an AWS key, takes its
+configuration [by reference](#a-configuration-by-reference) with nothing mounted, and runs fewer,
+larger pods for the AWS provider (`maxScale: 2`, `target: 20`).
 
 **NetworkPolicy** for the engine: Knative's data path alone. The operator's policy covers
 restate-server.

@@ -105,12 +105,25 @@ controller and the egress gateway.
 
 ## What the agent runs, and who holds what
 
-The configuration comes from the examples image, `ghcr.io/turfbuild/turf-examples:1.0.0`: the
-[turf-examples](https://github.com/turfbuild/turf-examples) repository, mounted read-only at
-`/turf/examples` in the server's pod and every engine pod. The agent gives Turf a path inside it,
+The configuration is taken [by reference](/docs/cluster/configuration-by-reference/). The
+[turf-examples](https://github.com/turfbuild/turf-examples) repository is published as an OpenTofu®
+module package, `ghcr.io/turfbuild/turf-examples/package`, and the agent names a directory in it to
+`init`:
+
+```text
+init({ source: "oci://ghcr.io/turfbuild/turf-examples/package//terraform/aws/lambda-fleet?tag=1.1.0" })
+```
+
+`init` pins the tag to a digest. The server and every engine pod then fetch the package for
+themselves, and no pod mounts it. The directory is
 [`terraform/aws/lambda-fleet`](https://github.com/turfbuild/turf-examples/tree/main/terraform/aws/lambda-fleet):
 one execution role, a fleet of Lambda functions, a public URL for each, and a turf action that verifies
-the rollout. The agent operates the configuration and does not edit it. A change is a new image version.
+the rollout. The agent operates the configuration and does not edit it. A change is a new package
+version: the agent calls `init` with the new tag, then `open` again, and nothing restarts.
+
+- **The engine and the server fetch only from the examples' repository.** `TURF_ENGINE_CONFIG_SOURCES`
+  and `TURF_CONFIG_SOURCES` name `ghcr.io/turfbuild/turf-examples`, and a source outside it is
+  refused.
 
 - **The engine holds the AWS key**, in the `turf-aws` Secret that only its pods mount. Its
   ServiceAccount is bound to no Role, so it changes nothing in the cluster it runs in.
@@ -132,7 +145,7 @@ The agent's tools come in three bindings:
   approval point.
 - Turf's four calls that change infrastructure or state, `apply`, `taint`, `untaint` and `delete`,
   bound with `requireApproval: true`.
-- The OpenTofu® Registry's documentation tools, each named.
+- The OpenTofu Registry's documentation tools, each named.
 
 Each of the four pauses the agent until a person approves it in the kagent UI. `apply` carries the
 digest of the plan it applies, so the approval covers exactly that plan. kagent's approval request
@@ -170,7 +183,7 @@ open "http://localhost:8873/login?token=$(cat .secrets/console-token)"
 Then ask the agent:
 
 1. **"Deploy the Lambda fleet as a stack called demo."** The agent loads Turf's deployment skill, runs
-   `init` on `/turf/examples/terraform/aws/lambda-fleet`, opens workspace `demo` on the kubernetes
+   `init` on the examples package's `terraform/aws/lambda-fleet`, opens workspace `demo` on the kubernetes
    backend, starts `up` with the stack's variables (two functions, `turf-kagent-demo-0` and
    `turf-kagent-demo-1`), plans, and stops at the approval point. Engine pods appear in the first
    terminal as soon as it opens the workspace. kagent asks you to approve `apply`. The plan is 9 to
@@ -219,10 +232,10 @@ claude mcp add --transport http kagent http://localhost:8083/mcp               #
 - **The engine's AWS key is the demo's**: a long-lived key for Lambda functions and IAM roles named
   `turf-kagent-*`. Widen the policy in `setup/aws` to what your configurations declare. Where the
   cluster has a cloud identity, give the engine's ServiceAccount a role instead of a key.
-- **Scale from zero has a cost.** Each new engine pod installs providers and modules the first time a
-  step lands on it.
+- **Scale from zero has a cost.** Each new engine pod fetches the configuration package and installs
+  providers and modules the first time a step lands on it.
 - **Versions.** kagent 1.0.0, Knative Serving 1.24.0 with Kourier, the Restate operator 3.2.0,
-  restate-server 1.8.1 and Turf 1.4.0, on kind with Kubernetes 1.37.0.
+  restate-server 1.8.1 and Turf 1.6.0, on kind with Kubernetes 1.37.0.
 
 ## Clean up
 
