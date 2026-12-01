@@ -1,13 +1,14 @@
 ---
 // Turf in a cluster: any MCP client → the server over HTTP → restate-server → the engine → the
 // cloud; the state backend beside the server, the console beside Restate, the configuration mounted
-// in the server's pod and every engine pod. Tokens only (docs.css, "figures"); markers local.
+// in the server's pod and every engine pod, or named by reference and fetched by each. Tokens only
+// (docs.css, "figures"); markers local.
 interface Props { caption?: string }
 const { caption } = Astro.props;
 ---
 
 <figure class="docfig">
-  <svg class="fig" viewBox="0 0 672 324" role="img" aria-label="Any MCP client, an agent in the cluster, Claude Code through a port-forward or a CI job, posts to turf-mcp-server at /mcp with a bearer token. The server, on port 3000 with the HTTP transport, parses the configuration and opens state in the state backend, a Secret and a Lease or any remote backend. Through TURF_RESTATE_URL it reaches restate-server, whose ingress the console, turf-ui on port 8873, also reads. Restate signs every request with the identity key and drives turf-engine on port 9080, a Deployment's replicas or a Knative service, where the provider plugins run with the engine's credentials against the cloud APIs or the cluster itself. The configuration is an image volume, or any volume, mounted read-only at one path in the server's pod and in every engine pod.">
+  <svg class="fig" viewBox="0 0 672 324" role="img" aria-label="Any MCP client, an agent in the cluster, Claude Code through a port-forward or a CI job, posts to turf-mcp-server at /mcp with a bearer token. The server, on port 3000 with the HTTP transport, parses the configuration and opens state in the state backend, a Secret and a Lease or any remote backend. Through TURF_RESTATE_URL it reaches restate-server, whose ingress the console, turf-ui on port 8873, also reads. Restate signs every request with the identity key and drives turf-engine on port 9080, a Deployment's replicas or a Knative service, where the provider plugins run with the engine's credentials against the cloud APIs or the cluster itself. The configuration is an image volume, or any volume, mounted read-only at one path in the server's pod and in every engine pod. Or it is named by reference, an OCI module package that the server and every engine process fetch for themselves.">
     <defs>
       <marker id="ct-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="f-stroke"/></marker>
       <marker id="ct-inh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="f-inh"/></marker>
@@ -53,7 +54,7 @@ const { caption } = Astro.props;
     <rect x="0.5" y="280.5" width="400" height="40" rx="8" class="f-panel s-hair" stroke-dasharray="4 3"/>
     <text x="14" y="304" class="t-name">cloud APIs, or the cluster itself</text>
 
-    <!-- the configuration, mounted in the server's pod and every engine pod -->
+    <!-- the configuration, mounted in the server's pod and every engine pod, or fetched by each -->
     <rect x="450.5" y="210.5" width="221" height="110" rx="8" class="f-panel2 s-hair" stroke-dasharray="4 3"/>
     <text x="464" y="229" class="t-cap">THE CONFIGURATION</text>
     <g class="t-mono f-ink">
@@ -62,7 +63,7 @@ const { caption } = Astro.props;
       <text x="464" y="270">server's pod and in every</text>
       <text x="464" y="281">engine pod</text>
     </g>
-    <text x="464" y="306" class="t-mono">--workdir on both when paths differ</text>
+    <text x="464" y="306" class="t-mono">or by reference: each fetches it</text>
   </svg>
   {caption && <figcaption class="figcap" set:html={caption} />}
 </figure>

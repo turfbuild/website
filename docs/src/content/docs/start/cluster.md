@@ -13,6 +13,8 @@ The chapter [Running Turf in a cluster](/docs/cluster/topology/) has it all:
 
 - [Topology](/docs/cluster/topology/): the pieces and how they connect.
 - [Images](/docs/cluster/images/): the server image, configuration images, verification.
+- [Configurations by reference](/docs/cluster/configuration-by-reference/): a configuration fetched from an
+  OCI registry, with nothing mounted.
 - [Minimal manifests](/docs/cluster/manifests/): the smallest working set.
 - [Credentials in a cluster](/docs/cluster/credentials/): what goes on the engine, what on the server.
 - [Connecting clients](/docs/cluster/clients/).

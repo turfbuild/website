@@ -1,0 +1,257 @@
+---
+title: Configurations by reference
+description: "Name a configuration by an OCI module package in place of a mounted directory: init pins it to a digest, and every engine replica fetches and verifies it."
+sidebar:
+  order: 2.5
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Turf™ can take a configuration **by reference**: an OpenTofu® module package in an OCI registry,
+named to `init` by `source` in place of a directory's `path`. `init` pins the source to a digest. The
+server and every engine process then fetch the package for themselves and verify it against that
+digest. Nothing is mounted, and the server and the engine share no directory.
+
+## By reference or mounted
+
+A cluster gets a configuration in one of two ways:
+
+| | Mounted | By reference |
+|---|---|---|
+| The artifact | a [configuration image](/docs/cluster/images/#configuration-images), or any volume | an OpenTofu module package in an OCI registry |
+| How a pod gets it | a volume, at the same path in the server's pod and every engine pod | each process fetches it, by digest |
+| Named to `init` by | `path` | `source` |
+| A new version | a new image in every pod spec, and the pods replaced | `init` with the new tag, then `open`; no restart |
+
+Take a configuration by reference when:
+
+- a new version of a configuration should not restart the server or the engine;
+- one package holds many configurations, such as a whole repository;
+- the server and the engine do not run side by side, such as a server on a laptop driving an engine
+  in a cluster.
+
+Mount the configuration when its registry issues only short-lived tokens and nothing refreshes the
+credentials Turf reads ([What it does not do](#what-it-does-not-do)), or when it already reaches the
+pods as a volume.
+
+## Publish a package
+
+The artifact is the OpenTofu module package: an OCI image manifest whose `artifactType` is
+`application/vnd.opentofu.modulepkg`, with exactly one layer, of media type `archive/zip`. The zip's
+root is the package's root. Zip the directory and push it with `oras`:
+
+```sh
+# In the directory that becomes the package's root:
+zip -r ../package.zip .
+cd ..
+oras push --artifact-type=application/vnd.opentofu.modulepkg \
+  ghcr.io/acme/stacks:1.4.0 package.zip:archive/zip
+```
+
+It is the same artifact `tofu init -from-module=oci://…` accepts.
+
+- **A package holds one configuration or many.** A source's `//<subdir>` names the root, so one
+  package of a whole repository serves every configuration in it.
+- **The lock file goes in the package.** Run `tofu providers lock` for every platform first: see
+  [The rules](#the-rules).
+- **A configuration image is a different artifact.** A `FROM scratch` image mounted as an image
+  volume cannot be named as a source. It stays the way to mount a configuration.
+
+## Name it with init
+
+`init` takes the package as `source`:
+
+```text
+oci://<registry>/<repository>[//<subdir>]?tag=<tag>
+oci://<registry>/<repository>[//<subdir>]?digest=sha256:…
+```
+
+With neither argument the tag is `latest`.
+
+```text
+init({
+  config_alias: "fleet",
+  source: "oci://ghcr.io/turfbuild/turf-examples/package//terraform/aws/lambda-fleet?tag=1.2.0"
+})
+```
+
+`init` then:
+
+1. asks the registry for the manifest the tag names;
+2. pins the source to that manifest's digest;
+3. fetches the package into the server's own scratch directory;
+4. reports the pinned source as `config_source`, with everything else `init` reports.
+
+```text
+config_source: "oci://ghcr.io/turfbuild/turf-examples/package//terraform/aws/lambda-fleet?digest=sha256:…"
+```
+
+When the source named a tag, `requested_source` carries it as given, beside the pinned
+`config_source`.
+
+- `source` and `path` cannot be given together, and neither can `source` and `upgrade`: the lock file
+  is the package's.
+- Every later tool names the configuration by its alias, as for a directory.
+- The server names the configuration to the engine by the pinned source. The engine never sees a tag.
+
+## What the engine does
+
+Each engine process fetches the package for itself, into `<--data-dir>/@sources/<alg>-<hex>/`: one
+read-only directory per manifest. It verifies what it fetched against the digest. The registry
+protocol checks the manifest against the digest, and the package against the manifest.
+
+A process that does not hold the package fetches it when it needs it:
+
+- a replica that did not plan the round;
+- a replica restarted onto an empty data directory;
+- a drift check, which runs with no client attached.
+
+The server and the engine share no directory, and `--workdir` plays no part.
+
+The engine reads the package in place and whole:
+
+- **The package's lock file selects the providers.** It is the `.terraform.lock.hcl` beside the root.
+- **A root may call a module elsewhere in the package** by a relative path, such as
+  `../../modules/x`.
+- **Modules install as for any configuration**: `oci://` modules, registry modules, git modules. Pin
+  an `oci://` module by digest too. The root's digest pins the text of a module's source address, not
+  what a tag in it points at.
+
+**The registry must keep the manifest** for as long as a workspace's last converged run, or a saved
+plan, names it. A fresh replica fetches it again, and a manifest the registry has collected cannot be
+fetched.
+
+## Roll out a new version
+
+A new version needs no restart and no change to a pod spec:
+
+1. Publish the package under a new tag.
+2. `init` again, with the new tag or its digest, on the same alias.
+3. `open` again, for each workspace. The open moves the workspace to the new version, and its result
+   names the version it was on as `moved_from`.
+4. Run `up`. It plans the difference against the same state.
+
+Until a workspace is opened again it stays on the version it was opened with, and `status` says so:
+its entry carries `config_moved`, with the source the alias now names.
+
+```text
+init({
+  config_alias: "fleet",
+  source: "oci://ghcr.io/turfbuild/turf-examples/package//terraform/aws/lambda-fleet?tag=1.3.0"
+})
+open({ config_alias: "fleet", workspace_name: "demo", … })   # the same values as before
+```
+
+## The rules
+
+The rules are a configuration image's, since nothing can write where the package is read:
+
+- **Its lock file is in the package**, complete for every platform the engine and the server run on.
+  `init` refuses a package whose lock file does not hold the selections.
+
+  ```sh
+  tofu providers lock \
+    -platform=linux_amd64 -platform=linux_arm64 -platform=darwin_arm64 -platform=darwin_amd64
+  ```
+
+- **Its state lies elsewhere**: a remote backend, or a local statefile at an absolute path outside
+  the package. A statefile inside the fetched package is refused.
+- **It writes nothing beside itself.** A provider that writes into its working directory or
+  `path.module` fails: `archive_file`, or `local_file` with a relative path.
+- **`path.cwd` and `abspath()` contain the manifest's digest**, so an argument built from them
+  changes with every version. `path.root` and `path.module` are spelled relative and do not change.
+
+**mise.** Where the engine runs with [mise](/docs/environment/mise/), on a workstation that has it
+(Turf's image carries none), the engine trusts a package's `mise.toml` for its own evaluation: naming
+the source is the trust decision. A configuration named by directory is trusted as before, with
+`mise trust`.
+
+## Admitted repositories
+
+`--config-sources` names the repositories a process fetches configurations from. The engine and the
+server each take it:
+
+| Process | Flag | Environment |
+|---|---|---|
+| the engine | `--config-sources` | `TURF_ENGINE_CONFIG_SOURCES` |
+| the MCP server | `--config-sources` | `TURF_CONFIG_SOURCES` |
+
+The value is repository prefixes separated by commas, or `*` for any repository. A prefix admits the
+repository of that name and every one below it: `ghcr.io/acme` admits `ghcr.io/acme/stacks`, and
+does not admit `ghcr.io/acme-other/x`.
+
+```yaml
+# The engine's container, on every replica
+env:
+  - name: TURF_ENGINE_CONFIG_SOURCES
+    value: ghcr.io/turfbuild/turf-examples
+---
+# The server's container
+env:
+  - name: TURF_CONFIG_SOURCES
+    value: ghcr.io/turfbuild/turf-examples
+```
+
+- **Unset, an engine fetches from none.** It refuses a convergence that names a source, and the
+  refusal names the flag.
+- **Every replica runs with the same value.**
+- **A server with no `--restate-url` defaults to `*`**, and passes its value to the local engine it
+  starts on demand. On a laptop a source works with nothing set.
+- **The local engine admits any repository however it was started**, by a server or as a service,
+  unless `TURF_ENGINE_CONFIG_SOURCES` is set for it. An empty value admits none.
+
+The setting exists because a configuration runs its providers with the engine's credentials at plan
+time, before any approval, and a request can name any repository the engine can pull from. So the
+operator says which repositories those are.
+
+<Aside type="caution">
+`--config-sources` bounds what the engine runs. It does not authenticate who asks. Keep
+restate-server's ingress reachable only by the server: with NetworkPolicy, or with
+`security.networkPeers` on a `RestateCluster`
+([Minimal manifests](/docs/cluster/manifests/#restate-server-and-the-engine)).
+</Aside>
+
+## Credentials
+
+A private package is fetched with OCI registry credentials, the same ones `oci://` modules and
+`oci_mirror` providers use:
+
+- `oci_credentials` blocks in the OpenTofu CLI configuration;
+- Docker-style config files;
+- Docker credential helpers.
+
+`TF_TOKEN_<host>` and `turf login` do not apply. A public package needs none.
+
+- **The server and every engine process need them.** The server fetches the package for `init`, and
+  each engine process fetches it for itself.
+- **A changed credential is used at the next fetch**, with no restart: a rotated password, or
+  credentials added after a registry refused.
+- **A registry's 401 or 403 is a refusal** that names the repository.
+
+Where the files are read, and how to mount them on both pods:
+[OCI registries](/docs/environment/registries-and-mirrors/#oci-registries) and
+[Credentials in a cluster](/docs/cluster/credentials/#the-cli-configuration).
+
+## Beside tofu init -from-module
+
+`tofu init -from-module=oci://…` takes the same artifact and treats it differently:
+
+| | `tofu init -from-module` | Turf, by reference |
+|---|---|---|
+| The package | the selected subdirectory is copied into the working directory | read in place, whole |
+| Hidden files, the lock file among them | left out; `init` writes a new lock file | kept; the package's lock file selects the providers |
+| A module elsewhere in the package | outside what is copied | called by a relative path |
+| Sources | any module source | `oci://` |
+
+Turf has no form that copies a source into a directory.
+
+## What it does not do
+
+- **Only `oci://` sources are taken by reference.** A git or registry source is not, and a
+  configuration image cannot be named as one.
+- **Signatures are not verified**, by Turf or by OpenTofu. Sign a package with cosign and verify it
+  out of band if you need to. Pinning by digest is what binds a run to bytes.
+- **Short-lived registry tokens need a refresher in a cluster.** A cloud registry's tokens (ECR, GAR,
+  ACR) expire, and Turf's image carries no credential helpers, so something must rewrite the mounted
+  Secret before a token expires. A refreshed Secret is read at the next fetch. Public packages, and
+  registries with static credentials, work as they are.

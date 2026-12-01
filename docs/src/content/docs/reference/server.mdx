@@ -189,6 +189,31 @@ reads it below its own.
   `init` path resolves against it.
 - The server refuses `--workdir` against the local engine: it needs `--restate-url`.
 
+A configuration taken by reference has no path to map, and `--workdir` plays no part in it.
+
+## Configuration sources: --config-sources
+
+`init` takes a configuration by reference when it is given `source` in place of `path`: an `oci://`
+module package. `init` pins the source to a digest, fetches the package into the server's own scratch
+directory, and reports the pinned source as `config_source`. The server names the configuration to
+the engine by the pinned source, and the engine fetches the package for itself.
+
+`--config-sources` (`TURF_CONFIG_SOURCES`) names the repositories a configuration may be fetched
+from: repository prefixes separated by commas, or `*` for any. A prefix admits the repository of that
+name and every one below it, so `ghcr.io/acme` admits `ghcr.io/acme/stacks` and not
+`ghcr.io/acme-other/x`.
+
+- **With no `--restate-url` it defaults to `*`**, and the server passes its value to the local engine
+  it starts on demand.
+- **An engine of your own has its own setting**, `turf-engine --config-sources`
+  (`TURF_ENGINE_CONFIG_SOURCES`), the same value on every replica. Unset, that engine fetches from
+  none and refuses a convergence that names a source; the refusal names the flag.
+- **It bounds what the engine runs, not who asks.** A configuration runs its providers with the
+  engine's credentials at plan time, before any approval, so the operator names the repositories.
+
+Publishing a package, the rules for one, and its credentials:
+[Configurations by reference](/docs/cluster/configuration-by-reference/).
+
 ## The deadline
 
 `--deadline` (`TURF_DEADLINE`, default `55s`) caps how long a convergence call (`up`, `destroy`,
@@ -259,6 +284,7 @@ See [The engine and the console](/docs/concepts/engine-and-console/).
 | `--provider-env` | `TURF_PROVIDER_ENV` | unset: nothing is sent | The provider environment: the variables the server sends to the engine by name, for providers. An entry is `NAME` (the server's own value), `NAME=VALUE` or `PREFIX_*`. Both are read: the variable's entries, comma-separated, then the flag's, which repeats, and a later entry for a name wins. At most 64 variables and 16 KiB. A secret goes in the server's environment by name: `NAME=VALUE` on the flag shows in the process list. See [Send a variable to providers](/docs/environment/provider-environment/). |
 | `--scopes` | `TURF_ENGINE_SCOPES` | `on` | Flow-control scopes, `on` or `off`; must match the engine's. |
 | `--workdir` | `TURF_WORKDIR` | empty: no mapping | Maps this server's working directory to an engine's own `--workdir`. Needs `--restate-url`. |
+| `--config-sources` | `TURF_CONFIG_SOURCES` | `*` with no `--restate-url` | The OCI repositories a configuration may be fetched from by reference: prefixes separated by commas, or `*` for any. Passed to the local engine the server starts. See [Configuration sources](#configuration-sources-config-sources). |
 | `--deadline` | `TURF_DEADLINE` | `55s` | How long a convergence call runs before it returns the stage; `0` disables. |
 | `--watch-deadline` | `TURF_WATCH_DEADLINE` | unset: `--deadline` | How long a `watch` call waits for drift before it returns `waiting`. |
 | `--console-url` | `TURF_CONSOLE_URL` | empty | Where a browser opens the console for an engine of your own. |

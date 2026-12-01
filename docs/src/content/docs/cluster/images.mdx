@@ -10,8 +10,10 @@ A cluster deployment of Turf™ pulls from three places:
 
 - **`ghcr.io/turfbuild/turf-mcp-server`**, Turf's image. It runs the MCP server, the engine and the
   console, each with its own command.
-- **A configuration image** per configuration, if you ship configurations that way: the configuration
-  directory and nothing else.
+- **A configuration image** per configuration, if you mount configurations that way: the
+  configuration directory and nothing else. A configuration taken
+  [by reference](/docs/cluster/configuration-by-reference/) is a module package instead, which the server and the
+  engine fetch themselves.
 - **`docker.io/restatedev/restate`**, Restate's image, for restate-server. The Restate operator's chart
   is optional.
 
@@ -95,6 +97,11 @@ Nothing runs in it. Mounted read-only as a Kubernetes [image
 volume](https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/) where the server and
 the engine read the configuration, it is exactly the configuration that was tagged, and nothing has
 to be shared between the pods that read it.
+
+A configuration image is the mounted way to ship a configuration. It cannot be named to `init` as a
+`source`: a configuration taken by reference is a different artifact, an OpenTofu® module package,
+which needs no volume and no pod restart for a new version. See
+[Configurations by reference](/docs/cluster/configuration-by-reference/).
 
 ```yaml
 volumes:

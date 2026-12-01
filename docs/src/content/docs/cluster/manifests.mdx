@@ -24,6 +24,9 @@ The configuration is the configuration image `ghcr.io/turfbuild/turf-examples/ku
 (a namespace and a ConfigMap), mounted read-only at `/turf/config` in the server's pod and every
 engine pod. Substitute your own. State goes in the Kubernetes® state backend, in `turf`.
 
+A configuration can also be taken by reference, from an OCI registry, with nothing mounted:
+[A configuration by reference](#a-configuration-by-reference) has the two settings that takes.
+
 ## The license
 
 Each Turf container checks that the license terms are accepted before it does its work, and in a pod
@@ -528,9 +531,9 @@ spec:
             name: turf-cli-config
 ```
 
-Adapted from turf-kagent's `engine.yaml`. There the engine also holds an AWS key, mounts the examples
-image at `/turf/examples`, and runs fewer, larger pods for the AWS provider (`maxScale: 2`,
-`target: 20`).
+Adapted from turf-kagent's `engine.yaml`. There the engine also holds an AWS key, takes its
+configuration [by reference](#a-configuration-by-reference) with nothing mounted, and runs fewer,
+larger pods for the AWS provider (`maxScale: 2`, `target: 20`).
 
 **NetworkPolicy** for the engine: Knative's data path alone. The operator's policy covers
 restate-server.
@@ -815,6 +818,43 @@ spec:
 
 From turf-kagent's `console.yaml` and `network-policies.yaml`. More in
 [The console in a cluster](/docs/cluster/console/).
+
+## A configuration by reference
+
+To take configurations [by reference](/docs/cluster/configuration-by-reference/) in place of the mounted image,
+name the repositories they may come from, on the engine and on the server. One `env` entry each:
+
+```yaml
+# The engine's container, the same on every replica
+env:
+  - name: TURF_ENGINE_CONFIG_SOURCES
+    value: ghcr.io/turfbuild/turf-examples
+---
+# The server's container
+env:
+  - name: TURF_CONFIG_SOURCES
+    value: ghcr.io/turfbuild/turf-examples
+```
+
+The value is repository prefixes separated by commas, or `*` for any. Without the entry the engine
+fetches from none, and refuses a convergence that names a source.
+
+- **Leave out the `configuration` volume and its mounts**, in the server's pod and the engine's,
+  when no configuration is mounted. On Knative, the `kubernetes.podspec-volumes-image` feature is
+  then not needed either.
+- **Keep the `data` volume on the engine.** Each replica fetches a package into its own
+  `--data-dir`, and a restart empties it: the replica fetches again when a step lands on it.
+- **A private package needs OCI credentials on both pods**, mounted as in
+  [Credentials in a cluster](/docs/cluster/credentials/#the-cli-configuration). A public one needs
+  none.
+- **Keep restate-server's ingress to the server and the console alone**, as the NetworkPolicy above
+  does. The setting bounds what the engine runs, not who asks.
+
+Then `init` names a source in place of `/turf/config`:
+
+```text
+init({ source: "oci://ghcr.io/turfbuild/turf-examples/package//terraform/kubernetes/in-cluster?tag=1.2.0" })
+```
 
 ## Apply and check
 
