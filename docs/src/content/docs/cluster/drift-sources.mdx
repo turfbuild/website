@@ -79,11 +79,60 @@ POST /restate/scope/prod-east/call/turf.Signals/prod-east/WatchSet   what to wat
 The endpoint checks no credential. Anything that can reach the ingress can post to it, and the
 ingress also serves the handlers that start a run. Open it only where the network already decides
 who reaches the ingress, and put a route in front that admits the two paths above and nothing else.
+[Install the Kubernetes watcher](#install-the-kubernetes-watcher) describes a route that also checks
+who is posting.
 </Aside>
 
 A post is a hint. It names an object, never a value, and the engine's own read against the provider
 decides whether anything changed. So the most a false post costs is a read, and those reads run
 under the engine's read budget.
+
+## Install the Kubernetes watcher
+
+[Turf watcher for Kubernetes](https://github.com/turfbuild/turf-watcher-kubernetes) is the watcher
+for a cluster managed through the `hashicorp/kubernetes` provider. It is open source, runs in the
+cluster it watches, and feeds one source. It only reads the cluster (get, list, watch) and only
+dials out.
+
+```sh
+helm install turf-watcher oci://ghcr.io/turfbuild/charts/turf-watcher-kubernetes \
+  --namespace turf-system --create-namespace \
+  --set engine.url=https://signals.example.com \
+  --set source=prod-east \
+  --set token.audience=https://signals.example.com
+```
+
+| Value | What it is |
+|---|---|
+| `engine.url` | The route in front of the engine's ingress that the cluster can reach. |
+| `source` | The source's name, as registered. |
+| `token.audience` | The audience of the watcher's token. Defaults to `engine.url`. |
+| `providers` | The provider types to watch for. Defaults to `hashicorp/kubernetes`. |
+| `rbac.rules` | What the watcher may read. Defaults to everything; narrow it to the kinds your workspaces manage. |
+
+**The watcher signs in with its service account.** Every request carries a token Kubernetes mints
+for the watcher's service account and for that audience, and rotates. Nothing is stored and there
+is no secret to hand out. The route in front of the ingress checks the token:
+
+- it was signed by the watched cluster, for the audience
+- its subject is the watcher's service account (`system:serviceaccount:turf-system:turf-watcher`
+  for the install above; the install notes print it)
+- the request is a post to that source's two paths, and nothing else
+
+The route also removes the token before it passes the request on, so no credential reaches the
+engine. The watcher's repository has an
+[Envoy configuration](https://github.com/turfbuild/turf-watcher-kubernetes/tree/main/examples/envoy)
+that does all of this, for a cloud cluster that publishes its signing keys and for a private one
+that does not.
+
+The watcher is ready once it has read its watch set. `turf-engine drift source list` then shows
+the source heard, and a workspace bound to it counts that configuration's objects as
+[watched live](/docs/concepts/drift/#coverage).
+While the source is not registered, or the route refuses the token, the watcher reports not ready
+and keeps asking.
+
+It does not cover `helm_release`, or the `kubernetes_labels`, `kubernetes_annotations` and other
+patch resources. The sweep still reaches those.
 
 ## What a watcher posts
 
