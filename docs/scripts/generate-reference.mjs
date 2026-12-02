@@ -36,7 +36,7 @@ const TOOL_GROUPS = [
   ['Skills', ['skill_deployment', 'skill_authoring', 'skill_guide', 'read_skill_file']],
   // Last here so the pages before it keep their order numbers; the sidebar (astro.config.mjs) lists
   // the group after Convergence.
-  ['Drift', ['watch', 'drift']],
+  ['Drift', ['watch', 'drift', 'drift_sources']],
 ];
 const ANNOTATIONS = ['title', 'readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint'];
 
