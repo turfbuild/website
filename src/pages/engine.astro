@@ -12,8 +12,8 @@ import DriftEngineFigure from '../components/figures/DriftEngineFigure.astro';
 // from docs.restate.dev (Eron, 2026-10-18: "be proud to be using Restate"). The headline is launch
 // plan D2's first candidate; see "Content provenance" in CLAUDE.md.
 // #drift (2026-11-15) is continuous drift detection in the engine's own terms: the sweep and its
-// read budget, the confirming read, durable timers, and the in-cluster watcher, which is coming soon
-// (2026-11-26: tagged in the figure, a pill on its beat, no docs link until its page exists). Its source is turf-engine's
+// read budget, the confirming read, durable timers, and the in-cluster watcher, which shipped in 1.6
+// (2026-12-04: solid in the figure, no pill on its beat, which links /docs/cluster/drift-sources/). Its source is turf-engine's
 // continuous-drift design as built; no internal name is carried over, and no number.
 const title = 'Turf — Turf 1.0 is available now: autonomous IaC on OpenTofu';
 const description =
@@ -192,10 +192,10 @@ const engine = [
       </div>
       <div class="figwide">
         <DriftEngineFigure />
-        <p class="figcap"><b>Signals in, one read out.</b> The sweep is shipped: it sends every
+        <p class="figcap"><b>Signals in, one read out.</b> The sweep sends every
           managed object to the confirming read over a cycle you set, and the engine reads through
-          the provider and classifies what it finds. The watcher in a cluster, drawn dashed, is
-          coming soon. The read budget bounds these background reads; flow control for a run’s own
+          the provider and classifies what it finds. The watcher in a cluster reports a change as
+          it happens. The read budget bounds these background reads; flow control for a run’s own
           calls is the dashed valve in the figure above.</p>
       </div>
       <div class="pillars4">
@@ -227,10 +227,11 @@ const engine = [
         <div class="beat">
           <span class="k">The watcher</span>
           <h3>In a cluster, as it happens</h3>
-          <p><span class="pill soon">coming soon</span> The Turf watcher for Kubernetes: a small
+          <p>The Turf watcher for Kubernetes: a small
             read-only controller in the cluster, with get, list and watch and nothing else. It
             reports that an object a workspace manages changed, as it happens. Nothing dials in,
             and an object’s body never leaves the cluster.</p>
+          <a class="runit" href="/docs/cluster/drift-sources/">drift sources, and installing the watcher →</a>
         </div>
       </div>
     </div>

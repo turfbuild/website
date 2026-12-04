@@ -6,7 +6,6 @@ sidebar:
 ---
 
 import DriftFigure from '../../../components/figures/DriftFigure.astro';
-import Since from '../../../components/Since.astro';
 
 Terraform® and OpenTofu® look at the world only when someone runs a plan. Turf™ can also watch
 between runs, once you turn drift detection on. When an object it manages changes outside Turf, the
@@ -20,7 +19,8 @@ on its own.
 
 **Sweep.** The engine's paced pass over everything the workspace manages. Each object gets its turn
 once a cycle, on a cycle you set. A [drift source](/docs/using/drift/#hear-a-change-as-it-happens)
-reports a change as it happens. A watcher for Kubernetes® clusters is coming soon <Since />.
+reports a change as it happens. The [Turf watcher for Kubernetes®](/docs/cluster/drift-sources/)
+reports changes in a cluster.
 
 **Observation.** One provider read of an object, compared with what state records. The sweep makes it
 when the object's turn comes. An observation reports and nothing more: it never writes state, and it
