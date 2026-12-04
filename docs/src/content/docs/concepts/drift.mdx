@@ -6,7 +6,6 @@ sidebar:
 ---
 
 import DriftFigure from '../../../components/figures/DriftFigure.astro';
-import Since from '../../../components/Since.astro';
 
 Terraform® and OpenTofu® look at the world only when someone runs a plan. Turf™ can also watch
 between runs, once you turn drift detection on. When an object it manages changes outside Turf, the
@@ -19,8 +18,9 @@ on its own.
 ## Four words
 
 **Sweep.** The engine's paced pass over everything the workspace manages. Each object gets its turn
-once a cycle, on a cycle you set. A watcher that reports changes in a Kubernetes® cluster as they
-happen is coming soon <Since />.
+once a cycle, on a cycle you set. A [drift source](/docs/using/drift/#hear-a-change-as-it-happens)
+reports a change as it happens. The [Turf watcher for Kubernetes®](/docs/cluster/drift-sources/)
+reports changes in a cluster.
 
 **Observation.** One provider read of an object, compared with what state records. The sweep makes it
 when the object's turn comes. An observation reports and nothing more: it never writes state, and it
@@ -79,16 +79,22 @@ an element of a set), it counts the path as set, and the notice is `configured`.
 
 ## Coverage
 
-Between runs, every managed object is in one of two states. `status` and the console count them.
+Between runs, every managed object is in one of three states. `status` and the console count them.
 
 | State | Meaning |
 |---|---|
+| Watched live | A [drift source](/docs/using/drift/#hear-a-change-as-it-happens) bound to its provider configuration is live: its watcher's heartbeats are fresh, and it reports a change as it happens. With the sweep on, it still reads the object, every fourth cycle. |
 | Swept | The sweep reads it once a cycle. The sweep is off until you turn it on. |
 | Uncovered | Nothing reads it until the next run's plan. |
 
+A drift source is one cluster, or one cloud account and region, that a watcher reports changes for.
+The engine's operator registers it, and a workspace binds a provider configuration to it. What it
+sends is a hint: it names an object, never a value, and the engine's own read decides whether
+anything changed. When a source goes silent its objects are swept at the normal rate again.
+
 An object is uncovered when:
 
-- the sweep is off;
+- the sweep is off, and no live drift source watches it;
 - no standing seal stands, or the confirming read is turned off;
 - its provider is configured from an ephemeral value, or from a data source state holds no value for;
 - the configuration directory is not on the engine's host;

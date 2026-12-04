@@ -15,8 +15,8 @@
 // detects and notifies, and never applies on its own; Helm releases are caught by the sweep (the
 // provider's own read), so no watch is claimed for them. The exchange is illustrative, in the
 // shape of the MCP server's `watch` result (address, class, paths, source; never a value); a
-// change the sweep finds carries the source "sweep". The sweep is the signal that ships; the
-// watcher for Kubernetes clusters is coming soon (2026-11-26) and carries the pill in the ticklist.
+// change the sweep finds carries the source "sweep". The Turf watcher for Kubernetes shipped in
+// 1.6 (2026-12-04): the ticklist names it in the present tense, with no pill.
 // A console still of the Drift tab belongs under the figure once one is taken from a real run;
 // the band reads complete without it.
 import DriftFigure from './figures/DriftFigure.astro';
@@ -44,8 +44,8 @@ import DriftFigure from './figures/DriftFigure.astro';
       <div>
         <ul class="ticklist">
           <li><span class="g">✓</span><div><b>A paced sweep</b> <span>— the engine reads every managed object,
-            of any provider, on a cycle you set. <span class="pill soon">coming soon</span> a watcher
-            that reports changes in a Kubernetes® cluster as they happen.</span></div></li>
+            of any provider, on a cycle you set. The Turf watcher for Kubernetes® reports changes
+            in a cluster as they happen.</span></div></li>
           <li><span class="g">✓</span><div><b>Signal, not noise</b> <span>— each read is classified against your
             Terraform configuration before anything reaches your agent. Status churn, Turf’s own
             applies and ignored fields wake nobody; a field another controller keeps setting is named

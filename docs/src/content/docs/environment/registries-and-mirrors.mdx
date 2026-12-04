@@ -65,7 +65,8 @@ is about to write would be shadowed by one. `turf logout <host>` forgets the tok
 revoke it on the host.
 
 Two limits beside `tofu login`: a `credentials` block hand-written in `.tofurc` or `.terraformrc`
-silently keeps winning over the file `turf login` writes, and credentials helpers are not supported.
+silently keeps winning over the file `turf login` writes, and `turf login` does not store a token
+through a `credentials_helper`. A helper you configure yourself is read, as `tofu` reads it.
 
 ## Provider mirrors
 
@@ -94,7 +95,8 @@ route to the internet.
 `provider_describe`, the engine for a plan's installs, and the engine checks what `init` locked.
 
 - For an engine the server started, use `~/.tofurc`, or set `TF_CLI_CONFIG_FILE` in your agent's
-  server definition: the server hands it to the engine it starts.
+  server definition: the server hands it to the engine it starts, with `TERRAFORM_CONFIG`,
+  `XDG_CONFIG_HOME` and `XDG_DATA_HOME`, so both read the same locations.
 - For the Homebrew service, use `~/.tofurc`, or set `TF_CLI_CONFIG_FILE` in `turf.env` and in your
   agent's server definition.
 - In a cluster, mount one ConfigMap on both.
@@ -118,3 +120,67 @@ of the search locations", a registry that "does not have a provider named" it, o
 not available for" the engine's platform, as from a mirror filled on another machine. The fix is the
 engine's CLI configuration or the mirror it names, then a restart of the engine. Another `up` before
 that fails the same way.
+
+## OCI registries
+
+Providers, modules and whole configurations can all come from an OCI registry.
+
+- **Providers** come through an `oci_mirror` block in `provider_installation`. Its
+  `repository_template` maps a provider's address to a repository.
+- **Modules** install from an `oci://` source. So does a registry module whose package lives in an
+  OCI registry.
+- **Whole configurations** come by reference: `init` takes an `oci://` `source` in place of a
+  `path`, and the server and every engine fetch the package for themselves. See
+  [Configurations by reference](/docs/cluster/configuration-by-reference/).
+
+```hcl title="~/.tofurc"
+provider_installation {
+  oci_mirror {
+    repository_template = "registry.example.com/opentofu-providers/${namespace}/${type}"
+    include             = ["registry.opentofu.org/*/*"]
+  }
+  direct {
+    exclude = ["registry.opentofu.org/*/*"]
+  }
+}
+
+oci_credentials "registry.example.com/opentofu-providers" {
+  username = "turf"
+  password = "…"
+}
+```
+
+**Credentials come from three places:**
+
+- `oci_credentials "<registry>/<repository>"` blocks in the CLI configuration, and
+  `oci_default_credentials`.
+- Docker-style config files: `~/.docker/config.json`, `~/.dockercfg`,
+  `$XDG_CONFIG_HOME/containers/auth.json`, and on Linux `$XDG_RUNTIME_DIR/containers/auth.json`,
+  where `podman login` writes. `DOCKER_CONFIG` is not read.
+- Docker credential helpers, the `docker-credential-<name>` programs those files name.
+
+The most specific match wins, and the same credentials serve all three: providers, modules and
+configurations. `TF_TOKEN_<host>` and `turf login` do not apply to an OCI registry.
+
+**A helper on an engine the server started** runs from that engine's fixed `PATH`, Homebrew and the
+system directories, and with its fixed environment. A helper installed elsewhere, or one that needs
+`AWS_PROFILE` or cloud keys, answers the server's `init` and fails the engine's plan. A `credsStore`
+in Docker's config applies to every repository, public ones included, so such a helper breaks
+anonymous pulls too; `oci_default_credentials { discover_ambient_credentials = false }` turns the
+Docker files off.
+
+**One token per repository.** Each repository authenticates with its own token, so a registry that
+issues only repository-scoped tokens works.
+
+**A changed credential is used at the next fetch.** The server and the engine read
+`oci_credentials` blocks and Docker-style config files each time they fetch from a repository, and
+ask a credential helper each time. A rotated password, or credentials added after a registry
+refused a request, need no restart. The `provider_installation` block is different: each reads it
+once, at start, as for a [mirror](/docs/environment/registries-and-mirrors/#provider-mirrors).
+
+Replace a credentials file in one step, as `docker login` and a Kubernetes volume do. A fetch that
+reads a file while it is being rewritten in place can find it empty, and go without its credentials.
+In a cluster, see [Credentials in a cluster](/docs/cluster/credentials/#the-cli-configuration).
+
+**Pin an `oci://` module by digest,** with `?digest=sha256:…` on the source. A tag can move, and
+with several engine replicas a module two replicas fetch differently fails the round.

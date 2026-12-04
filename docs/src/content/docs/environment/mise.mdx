@@ -28,7 +28,10 @@ shell with mise active there.
   belongs here. One that is yours across configurations goes in your agent's entry for Turf: see
   [Send a variable to providers](/docs/environment/provider-environment/). A secret's value belongs
   in the profile or credential store it names, not in a committed file.
-- **Trust first.** A directory you have not run `mise trust` on fails the plan in mise's words.
+- **Trust first.** A directory you have not run `mise trust` on fails the plan in mise's words. A
+  configuration taken [by reference](/docs/cluster/configuration-by-reference/#the-rules) is the exception: the
+  engine trusts the fetched package's `mise.toml` for its own evaluation, since naming the source is
+  the trust decision.
 - **The engine installs nothing.** A tool `mise install` has not installed is missing, and the
   provider says so. Setup is yours.
 - **Providers only.** mise never supplies [variables](/docs/environment/variables/), the state

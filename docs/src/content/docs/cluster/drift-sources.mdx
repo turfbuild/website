@@ -1,0 +1,233 @@
+---
+title: Drift sources
+description: "Register a drift source on the engine with turf-engine drift source, open the signals endpoint for its watcher, and see what a watcher posts: CloudEvents that name an object, never a value."
+sidebar:
+  order: 6.5
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+A drift source is one cluster, or one cloud account and region, that a watcher reports changes for
+between runs. You register it on the engine. A workspace then
+[binds a provider configuration to it](/docs/using/drift/#hear-a-change-as-it-happens), and from then
+on a change the watcher reports reaches that workspace as it happens, instead of waiting for the
+sweep's next pass.
+
+A source is the thing being watched, not the program that watches it. One watcher may post for
+several sources, and a source keeps its name when its watcher is replaced.
+
+## Register a source
+
+```sh
+turf-engine drift source add prod-east \
+  --description "EKS prod, us-east-1" \
+  --provider hashicorp/kubernetes --provider hashicorp/helm
+```
+
+| Part | Meaning |
+|---|---|
+| name | Lower-case letters, digits and `-`, at most 36, beginning and ending with a letter or a digit. It is what a workspace names and what the watcher's URL carries. |
+| `--provider` | A provider type the source is watched for, as a source address. Repeat it for each. A cluster managed through two providers is one source with both. |
+| `--description` | One line for whoever picks a source: the cluster, the account. |
+| `--restate-url` | The engine's restate-server ingress: an http(s) URL, or `unix:<socket path>`. Defaults to `TURF_RESTATE_URL`, then `http://127.0.0.1:8080`. |
+
+`add` replaces a registration of the same name. For a local engine the server started,
+`turf-mcp-server engine status` prints the ingress address. That engine takes registrations and does
+not serve a watcher: its ingress is a socket on your machine, which no cluster can reach. To serve
+one, run `turf-engine` yourself, with an ingress the watcher can [reach](#guard-the-endpoint).
+
+A provider type carries its registry hostname, and `hashicorp/kubernetes` means the default one. A
+workspace whose state names the provider under another hostname (`registry.terraform.io`) needs that
+address registered too. The refusal a workspace gets lists the types a source covers.
+
+```sh
+turf-engine drift source list
+```
+
+```text
+NAME       PROVIDER                                    HEARD               WORKSPACES  DESCRIPTION
+prod-east  registry.opentofu.org/hashicorp/helm        never               2           EKS prod, us-east-1
+           registry.opentofu.org/hashicorp/kubernetes  under a minute ago
+```
+
+`HEARD` is when a watcher last posted for the source and that provider type, whether or not a
+workspace is bound yet. `WORKSPACES` is how many bind it. The `drift_sources` tool gives an agent the
+same list.
+
+```sh
+turf-engine drift source remove prod-east
+```
+
+Removing a source shuts its endpoint. Workspaces' bindings to it stay as they are and report nothing,
+and those workspaces can still change every other drift setting. Registering the name again brings
+the bindings back to life.
+
+## Guard the endpoint
+
+A source's watcher posts to the signals endpoint, which the engine serves on its ingress. A post
+under a name that is not registered is refused. The two paths, for a source named `prod-east`:
+
+```text
+POST /restate/scope/prod-east/call/turf.Signals/prod-east/Post       the watcher's events
+POST /restate/scope/prod-east/call/turf.Signals/prod-east/WatchSet   what to watch
+```
+
+`turf-engine drift source add` prints both paths for the source it registered. An engine run with
+`--scopes=off` serves them as `/turf.Signals/prod-east/Post` and `/turf.Signals/prod-east/WatchSet`.
+
+<Aside type="caution">
+The endpoint checks no credential. Anything that can reach the ingress can post to it, and the
+ingress also serves the handlers that start a run. Run it only where the network already decides
+who reaches the ingress: a network policy, or a route in front that admits the two paths above and
+nothing else.
+[Install the Kubernetes watcher](#install-the-kubernetes-watcher) describes a route that also checks
+who is posting.
+</Aside>
+
+A post is a hint. It names an object, never a value, and the engine's own read against the provider
+decides whether anything changed. So the most a false post costs is a read, and those reads run
+under the engine's read budget.
+
+## Install the Kubernetes watcher
+
+[Turf watcher for Kubernetes](https://github.com/turfbuild/turf-watcher-kubernetes) is the watcher
+for a cluster managed through the `hashicorp/kubernetes` provider. It is open source, runs in the
+cluster it watches, and feeds one source. It only reads the cluster (get, list, watch) and only
+dials out.
+
+```sh
+helm install turf-watcher oci://ghcr.io/turfbuild/charts/turf-watcher-kubernetes \
+  --namespace turf-system --create-namespace \
+  --set engine.url=https://signals.example.com \
+  --set source=prod-east \
+  --set token.audience=https://signals.example.com
+```
+
+| Value | What it is |
+|---|---|
+| `engine.url` | The route in front of the engine's ingress that the cluster can reach. |
+| `source` | The source's name, as registered. |
+| `token.audience` | The audience of the watcher's token. Defaults to `engine.url`. |
+| `providers` | The provider types to watch for. Defaults to `hashicorp/kubernetes`. |
+| `rbac.rules` | What the watcher may read. Defaults to everything; narrow it to the kinds your workspaces manage. |
+
+**The watcher signs in with its service account.** Every request carries a token Kubernetes mints
+for the watcher's service account and for that audience, and rotates. Nothing is stored and there
+is no secret to hand out. The route in front of the ingress checks the token:
+
+- it was signed by the watched cluster, for the audience
+- its subject is the watcher's service account (`system:serviceaccount:turf-system:turf-watcher`
+  for the install above; the install notes print it)
+- the request is a post to that source's two paths, and nothing else
+
+The route also removes the token before it passes the request on, so no credential reaches the
+engine. The watcher's repository has an
+[Envoy configuration](https://github.com/turfbuild/turf-watcher-kubernetes/tree/main/examples/envoy)
+that does all of this, for a cloud cluster that publishes its signing keys and for a private one
+that does not.
+
+The watcher is ready once it has read its watch set. `turf-engine drift source list` then shows
+the source heard, and a workspace bound to it counts that configuration's objects as
+[watched live](/docs/concepts/drift/#coverage).
+While the source is not registered, or the route refuses the token, the watcher reports not ready
+and keeps asking.
+
+It does not cover `helm_release`, or the `kubernetes_labels`, `kubernetes_annotations` and other
+patch resources. The sweep still reaches those.
+
+## What a watcher posts
+
+A watcher is whatever posts for the source: a program that follows the platform's own change feed,
+or a rule in a system that can send JSON. It posts [CloudEvents](https://cloudevents.io) 1.0 in
+batch mode, a JSON array, as `application/cloudevents-batch+json` (or the same body as
+`application/json`).
+
+```json
+[{
+  "specversion": "1.0",
+  "type": "build.turf.signal",
+  "source": "prod-east",
+  "id": "c1f0a9e2-0001",
+  "time": "2026-11-22T19:04:11Z",
+  "data": {
+    "provider": "hashicorp/kubernetes",
+    "identity": { "api_version": "apps/v1", "kind": "Deployment", "namespace": "shop", "name": "checkout" },
+    "kinds": ["spec"],
+    "resource_version": "8812345"
+  }
+}]
+```
+
+- **`source`** is the drift source's name, the one in the URL. An event that names another is
+  refused.
+- **`provider`** is a provider type the source is registered for. It carries no alias: an alias is
+  a workspace's own name for a configuration, and each workspace's binding says which of its
+  configurations the source is.
+- **`identity`** is the object's resource identity, as the provider defines it. The engine matches
+  it exactly. A watcher gets the exact spelling by reading the watch set and sending back what it
+  holds.
+- **`kinds`** and **`resource_version`** are optional hints: what changed, and the platform's
+  version of the object.
+
+Three event types:
+
+| Type | Says | `data` |
+|---|---|---|
+| `build.turf.signal` | "Look at this object." | `provider`, `identity`, and the optional hints |
+| `build.turf.heartbeat` | "I am watching." A source is live for a workspace while these are fresh. | `provider` |
+| `build.turf.resync` | "This is every object as I see it now", after a start or a gap. Only what moved since the last report is read. | `provider`, `items`: each an `identity` with a `resource_version`, or `absent`, or `uncovered` |
+
+The engine sends each signal only to the workspaces that manage the object, and answers every post
+with counts:
+
+```json
+{ "watch_set_version": 41,
+  "events":     { "received": 1, "invalid": 0, "ignored": 0, "unbound": 0 },
+  "signals":    { "accepted": 1, "unknown": 0, "invalid": 0, "marked": 1, "overflowed": 0 },
+  "resync":     { "moved": 0, "deleted": 0, "recorded": 0, "unknown": 0, "invalid": 0, "overflowed": 0, "uncovered": 0 },
+  "heartbeats": { "accepted": 0, "invalid": 0 } }
+```
+
+| Count | Meaning |
+|---|---|
+| `signals.accepted` | Some workspace manages the object. |
+| `signals.marked` | Resource addresses marked for a read, summed over the workspaces that manage the object. An object two workspaces manage is marked in both. |
+| `signals.unknown` | No workspace manages it. Dropped, never an error. |
+| `signals.invalid` | The identity does not parse, the event names an alias, or the source is not registered for the provider type. |
+| `events.invalid` | Not a CloudEvent the engine reads (no `id`, another `specversion`), or its `source` is not this drift source. |
+| `events.unbound` | The source is registered for the type, and no workspace binds it yet. |
+
+A post to a source that is not registered answers 404.
+
+## The watch set
+
+A watcher that follows the platform's change feed asks the engine what to watch, per provider type:
+
+```text
+POST …/turf.Signals/prod-east/WatchSet
+{ "provider": "hashicorp/kubernetes" }
+```
+
+```json
+{ "version": 41, "provider": "registry.opentofu.org/hashicorp/kubernetes", "built": true,
+  "items": [
+    { "identity": { "api_version": "apps/v1", "kind": "Deployment", "namespace": "shop", "name": "checkout" },
+      "resource_version": "8812345" } ] }
+```
+
+It is every object the workspaces bound to the source manage through that provider type, each once,
+in the engine's exact spelling. Sent with the `version` it holds, the call waits until the version
+moves, or for 30 seconds (`ceiling_ms` sets it, five minutes at most), and then answers with
+`timed_out: true`. `watch_set_version` on every post's answer is the same counter: when it is greater
+than the one the watcher holds, the set is worth reading again.
+
+A type no workspace binds yet answers an empty set, so a watcher can start before anyone has picked
+its source.
+
+## Related
+
+- [Watching for drift](/docs/using/drift/#hear-a-change-as-it-happens): binding a workspace to a
+  source.
+- [Drift](/docs/concepts/drift/#coverage): watched live, swept and uncovered.
+- [`drift_sources`](/docs/reference/tools/drift_sources/) and [`drift`](/docs/reference/tools/drift/)
+  in the reference.

@@ -1,6 +1,6 @@
 ---
 title: Watching for drift
-description: "Turn on drift detection for a workspace, read its notices with status, wait for new ones with watch, and remediate with a plan that reads only what drifted."
+description: "Turn on drift detection for a workspace, bind it to a drift source, read its notices with status, wait for new ones with watch, and remediate with a plan that reads only what drifted."
 sidebar:
   order: 4.5
 ---
@@ -150,8 +150,9 @@ only on your words, or on your yes to its offer, never on its own.
 
 Detection needs two things besides being on, and the result's `note` says which is still missing:
 
-- **Something to signal a change.** The sweep. It is off until a call names a cycle, so name one as
-  you turn detection on: `sweep: 86400` is one cycle a day.
+- **Something to signal a change.** The sweep, or a [drift source](#hear-a-change-as-it-happens)
+  whose watcher posts. The sweep is off until a call names a cycle, so name one as you turn
+  detection on: `sweep: 86400` is one cycle a day.
 - **A standing seal** for the confirming read. The engine takes it from the last `up` that converged,
   so a workspace needs one converged run on this engine first. On a workspace with no state, `drift`
   is refused, except to turn detection off: a [first deploy](#on-a-first-deploy) asks through its
@@ -203,6 +204,64 @@ the note says when it does not.
 `drift` on an `up` names at least one setting: `drift: {}` is refused, and so is a bare `true`. It is
 refused with `plan_only`, whose run never converges. `destroy`, `refresh`, `import` and `invoke` take
 no `drift`.
+
+## Hear a change as it happens
+
+```text
+drift_sources({ provider: "hashicorp/kubernetes" })
+→ sources: [{ name: prod-east, description: "EKS prod, us-east-1", providers: [{ … heard under a minute ago }], workspaces: 2 }, …]
+
+drift({ workspace_alias, sources: [{ source: "prod-east", provider: "kubernetes.east" }] })
+→ settings: { …, sources: [{ source: prod-east, provider: …, description, heard }] }
+```
+
+The sweep finds a change within its cycle. A **drift source** reports one as it happens. A drift
+source is one cluster, or one cloud account and region, that a watcher reports changes for. Whoever
+runs your engine [registers it](/docs/cluster/drift-sources/). A workspace hears from a source once
+one of its provider configurations is bound to it.
+
+<Conversation>
+<User>Have the prod cluster report changes to this workspace as they happen.</User>
+<Agent calls={['drift_sources']}>
+
+Two drift sources on this engine cover the `kubernetes` provider:
+
+- `prod-east`: EKS prod, us-east-1 (heard under a minute ago)
+- `prod-west`: never heard
+
+Which one is the cluster your `kubernetes.east` configuration manages?
+
+</Agent>
+<User>prod-east.</User>
+<Agent calls={['drift → configured', 'watch → waiting']}>
+
+`kubernetes.east` is bound to `prod-east`, heard under a minute ago. A change its watcher reports
+now reaches this workspace as it happens, and the daily sweep stays as the backstop. I am watching.
+
+</Agent>
+</Conversation>
+
+- **You say which source.** A drift source is the cluster or the account that a provider
+  configuration manages, and nothing in the configuration proves which: two workspaces may give one
+  cluster different aliases. The agent asks. A client that shows forms offers a picker; leave
+  `source` out of an entry and it appears. Decline it and nothing is bound.
+- **An entry binds one provider configuration.** `provider` is the provider's type name, the last
+  part of its source address (`kubernetes` for `hashicorp/kubernetes`), with the configuration's
+  alias after a dot: `kubernetes.east`. The name comes from the source address, not from a local
+  name in `required_providers`. A cluster managed through two providers takes an entry for each
+  (`kubernetes.east` and `helm.east`, both to `prod-east`).
+- **`sources` is the whole list.** It replaces the bindings as they stand, and `[]` clears them. A
+  call that leaves `sources` out keeps them. `status` spells out the bindings that stand, and a
+  result names any binding the call dropped.
+- **A source must be registered**, and for the configuration's provider type. A name the engine
+  does not hold is refused, and the refusal lists the ones it holds.
+- **`never heard`** means no watcher has posted for that source and provider type yet. The binding
+  stands and reports nothing until one does.
+- **Detection still has to be on.** A source's reports are dropped while detection is off for the
+  workspace. The sweep keeps running: it reads an object a live source watches every fourth cycle.
+
+A first deploy cannot bind a source: `up`'s `drift: { … }` takes no `sources`. Bind them with `drift`
+once the workspace has state.
 
 ## Turn it off
 
@@ -375,8 +434,15 @@ address leaves its notice open. Turning detection off closes every open notice.
 | `settle` | Seconds of quiet before an object marked as changed is read; `0` takes the engine's 30. |
 | `sweep` | Seconds for one sweep cycle; `0` turns the sweep off. |
 | `confirm` | `false`: no confirming read, and no sweep. `true`, the default: a settled object is read against the standing seal. |
+| `sources` | The whole list of `{ source, provider }` entries, each binding one of the workspace's provider configurations to a registered [drift source](#hear-a-change-as-it-happens). `[]` clears it. An entry without `source` asks you to pick. |
 
-Name at least one of the four. `watch`:
+Name at least one of the five. `drift_sources` takes one argument, and reads only:
+
+| Argument | Meaning |
+|---|---|
+| `provider` | Only the sources that cover this provider type, as a source address (`hashicorp/kubernetes`). Omit it for every source. |
+
+`watch`:
 
 | Argument | Meaning |
 |---|---|
@@ -394,4 +460,6 @@ Name at least one of the four. `watch`:
 - [Drift](/docs/concepts/drift/): the sweep, observations, classes and coverage.
 - [When something goes wrong](/docs/using/troubleshooting/#drift): unwatched, stored, unconfirmed,
   uncovered, contended, a watch that never wakes.
-- [`watch`](/docs/reference/tools/watch/) and [`drift`](/docs/reference/tools/drift/) in the reference.
+- [Drift sources](/docs/cluster/drift-sources/): registering one, and what its watcher posts.
+- [`watch`](/docs/reference/tools/watch/), [`drift`](/docs/reference/tools/drift/) and
+  [`drift_sources`](/docs/reference/tools/drift_sources/) in the reference.

@@ -1,6 +1,6 @@
 ---
 // Continuous drift detection, between runs: the signal source on the left (the paced sweep, for
-// any provider; the watcher for Kubernetes clusters is coming soon and is not drawn here: the band's
+// any provider; the Turf watcher for Kubernetes, shipped in 1.6, is not drawn here: the band's
 // ticklist carries it), then signal → read → notice → agent →
 // plan, with noise dropping out after the read and before the notice. The engine's part is the
 // three middle nodes; the agent decides which side wins; the plan and its approval point are the
@@ -10,7 +10,7 @@
 // would scroll its last three nodes (the notice, the agent, the plan) out of sight. CSS shows one
 // (`.fig.when-wide` / `.fig.when-narrow`); the figure defines no ids, so two renderings are safe.
 const label =
-  'Between runs. The sweep, a paced read of every managed object for any provider, raises a signal. In the engine, a signal is a hint that costs nothing; one provider read confirms and classifies it; noise drops out here and wakes nobody: status churn, Turf’s own applies, ignored fields, computed values nothing reads. What holds up becomes a drift notice, with the address, the class and the changed paths, never values. The notice reaches your agent through watch, status, the console or a webhook; the agent decides which side wins: remediate, adopt or suppress. The fix is a plan that reads only what drifted, stops at its approval point, and is applied; the notice clears.';
+  'Between runs. The sweep, a paced read of every managed object for any provider, raises a signal. In the engine, a signal is a hint that costs nothing; one provider read confirms and classifies it; noise drops out here and wakes nobody: status churn, Turf’s own applies, ignored fields, computed values nothing reads. What holds up becomes a drift notice, with the address, the class and the changed paths, never values. The notice reaches your agent through watch, status or the console; the agent decides which side wins: remediate, adopt or suppress. The fix is a plan that reads only what drifted, stops at its approval point, and is applied; the notice clears.';
 const noise = ['status churn', 'Turf’s own applies', 'ignored fields', 'computed values nothing reads'];
 const noiseNarrow = ['status churn', 'Turf’s own applies', 'ignored fields', 'unread computed values'];
 const choices = ['remediate', 'adopt', 'suppress'];
@@ -52,7 +52,7 @@ const choices = ['remediate', 'adopt', 'suppress'];
   {noise.map((n, i) => <text x="256" y={181 + i * 11} class="t-m7 f-muted">{n}</text>)}
 
   <!-- the agent: which side wins -->
-  <text x="505" y="54" text-anchor="middle" class="t-m7 f-inh">watch · status · the console · a webhook</text>
+  <text x="505" y="54" text-anchor="middle" class="t-m7 f-inh">watch · status · the console</text>
   <line x1="495" y1="92.5" x2="514" y2="92.5" class="s-inh" stroke-width="1.3" marker-end="url(#a-inh)"/>
   <rect x="516.5" y="64.5" width="92" height="56" rx="8" class="f-inhbg s-inh"/>
   <text x="562.5" y="86" text-anchor="middle" class="t-name f-inh">your agent</text>
@@ -118,7 +118,7 @@ const choices = ['remediate', 'adopt', 'suppress'];
   <!-- the agent: which side wins -->
   <line x1="74.5" y1="263" x2="74.5" y2="296" class="s-inh" stroke-width="1.3" marker-end="url(#a-inh)"/>
   <text x="84" y="277" class="t-m7 f-inh">watch · status</text>
-  <text x="84" y="287" class="t-m7 f-inh">the console · a webhook</text>
+  <text x="84" y="287" class="t-m7 f-inh">the console</text>
   <rect x="10.5" y="298.5" width="128" height="48" rx="8" class="f-inhbg s-inh"/>
   <text x="74.5" y="316" text-anchor="middle" class="t-name f-inh">your agent</text>
   <text x="74.5" y="328" text-anchor="middle" class="t-m7 f-inh">decides which</text>

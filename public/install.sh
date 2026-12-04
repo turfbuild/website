@@ -3,7 +3,8 @@
 #
 #   curl -fsSL https://get.turf.build/install.sh | bash
 #
-# Installs the latest Turf release on macOS or Linux, arm64 or x86_64.
+# Installs the latest Turf release on macOS or Linux, arm64 or x86_64. Turf 1.6
+# and later need macOS 13 (Ventura) or later.
 #
 # - With Homebrew on PATH: brew install restatedev/tap/restate-server
 #   turfbuild/tap/turf, then the engine starts as the turf Homebrew service
@@ -205,6 +206,27 @@ detect_platform() {
       restate_triple=x86_64-unknown-linux-musl
       restate_sha=56f12ccc54ee227657d4d8b070622849977444425184ee242a33e3ccc28bf745 ;;
   esac
+}
+
+# Turf 1.6 and later need macOS 13 (Ventura). An earlier release, asked for
+# with --version, still installs on an older macOS. Run once the release is
+# known, before anything of it is downloaded.
+check_macos() {
+  if [ "$os" != darwin ] || ! has sw_vers; then return 0; fi
+  _rel=${tag#v}
+  _maj=${_rel%%.*}
+  _min=${_rel#*.}
+  _min=${_min%%.*}
+  case $_maj$_min in
+    '' | *[!0-9]*) ;;
+    *) if [ "$_maj" -lt 1 ] || { [ "$_maj" -eq 1 ] && [ "$_min" -lt 6 ]; }; then return 0; fi ;;
+  esac
+  _v=$(sw_vers -productVersion 2>/dev/null || :)
+  _vmaj=${_v%%.*}
+  case $_vmaj in '' | *[!0-9]*) return 0 ;; esac
+  if [ "$_vmaj" -lt 13 ]; then
+    die "Turf $tag needs macOS 13 or later; this is macOS $_v. Turf 1.5 still installs: --version v1.5.1."
+  fi
 }
 
 # The engine's own rule (TURF_TELEMETRY, then DO_NOT_TRACK), so that a switch
@@ -725,6 +747,7 @@ main() {
   trap 'exit 1' HUP INT TERM
 
   resolve_release
+  check_macos
   header
   if [ "$opt_no_brew" = 0 ] && [ -z "$opt_dir" ] && [ -z "$opt_version" ] &&
     [ -z "${TURF_DOWNLOAD_URL:-}" ] && [ -z "${TURF_RESTATE_DOWNLOAD_URL:-}" ] &&

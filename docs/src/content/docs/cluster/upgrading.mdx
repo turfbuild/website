@@ -10,7 +10,8 @@ A Turf™ release is one image, so an upgrade moves the server, the engine and t
 new tag together. The rules:
 
 1. **Replace every 1.x engine replica before a 1.y replica serves.**
-2. **Keep the replicas alike**: the same `--data-dir`, the same CLI configuration, the same image.
+2. **Keep the replicas alike**: the same `--data-dir`, the same `--config-sources`, the same CLI
+   configuration, the same image.
 3. **Expect rollouts in flight to stop**, and run `up` again for what remains.
 
 Read the release's notes first: a minor release says in "Before you upgrade" what changes.
@@ -27,7 +28,7 @@ spec:
     type: Recreate
 ```
 
-All replicas need the same `--data-dir` and the same CLI configuration. Pin each module's source, a git
+All replicas need the same `--data-dir`, the same `--config-sources` and the same CLI configuration. Pin each module's source, a git
 source to a ref and a registry source to an exact version: a replica that has never seen a module
 fetches it at its first apply, and a source that could install differently on two replicas is refused
 by name until it is pinned.
@@ -37,9 +38,9 @@ with the image:
 
 ```yaml
 knative:
-  tag: v1-5
+  tag: v1-6
 containers:
-  - image: ghcr.io/turfbuild/turf-mcp-server:v1.5.0
+  - image: ghcr.io/turfbuild/turf-mcp-server:v1.6.0
 ```
 
 A new tag is a new Restate deployment: restate-server sends new work to it, and the old one finishes
@@ -54,6 +55,18 @@ An upgrade stops every rollout still on the old engine:
 - one in the middle of an apply finishes what is in flight and ends `partial`.
 
 Everything already applied is kept. Run `up` again, and `plan` plans what remains.
+
+## A new version of a configuration
+
+How a configuration's own version changes depends on how the cluster gets it:
+
+- **A mounted configuration image** changes with the pods: the new image in the server's pod spec and
+  the engine's, rolled as above.
+- **A configuration taken by reference** changes with no rollout. `init` again with the new tag, or
+  its digest, on the same alias, then `open` again for each workspace. The next `up` plans the
+  difference against the same state. The registry must keep the old manifest for as long as a
+  workspace's last converged run, or a saved plan, names it. See
+  [Configurations by reference](/docs/cluster/configuration-by-reference/#roll-out-a-new-version).
 
 ## The server and the console
 

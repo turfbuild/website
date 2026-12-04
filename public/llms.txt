@@ -15,15 +15,15 @@ encrypted at rest, OpenTelemetry® built in, and since 1.4 a read-only console o
 runs, rounds and approvals. Since 1.5 the engine also watches between plans (continuous drift detection):
 a paced sweep of provider reads over every object a workspace manages, on a cycle you set, each
 signal confirmed by one read and classified, noise dropped, and what holds up sent to
-the agent as a drift notice (`watch`, `status`, the console, a webhook). A watcher that reports
-changes in a Kubernetes® cluster as they happen is coming soon. The agent remediates,
+the agent as a drift notice (`watch`, `status`, the console). The Turf watcher for Kubernetes®
+reports changes in a cluster as they happen. The agent remediates,
 adopts or suppresses; the fix is a plan that reads only what drifted and is approved like any
 other. The engine detects and notifies, and never applies on its own. The engine and its MCP server (`turf-mcp-server`) are the product. Install it and connect
 it to your agent in two commands, after reading the license terms
 (https://turf.build/license/v1/): `npx -y @turfbuild/turf-mcp-server license accept` downloads Turf
 in the terminal (about a minute) and records the acceptance once, then
 `npx add-mcp@2 @turfbuild/turf-mcp-server --name turf -g` registers the server with the agents on
-the machine (Node 18 or later; macOS or Linux, arm64 or x64). npm brings the server and its engine,
+the machine (Node 18 or later; macOS 13 or later or Linux; arm64 or x64). npm brings the server and its engine,
 and the engine starts when a tool first needs it, quickly once the download is done. Homebrew adds the
 standalone CLI agent (`turf`), run with your own model key, and an engine that starts at login:
 `brew install restatedev/tap/restate-server turfbuild/tap/turf`, then
@@ -54,18 +54,18 @@ The Turf docs are at https://turf.build/docs/ (one current version; features tha
 - [The Turf CLI](https://turf.build/docs/cli/overview/): chat, up and destroy, exec, login, console, flags, models and turf.yaml, skills, theming.
 - [Running Turf in a cluster](https://turf.build/docs/cluster/topology/): topology, images, minimal manifests, credentials, connecting clients, the console, upgrading, an agent in the cluster with kagent.
 - [MCP reference](https://turf.build/docs/reference/server/): the server and its flags, the result shape, every tool, the prompts, the resources, the skills and their reference files, the server instructions, the Claude Code slash commands. Generated from the shipping server.
-- [Release notes](https://turf.build/docs/releases/1-5/): 1.0 to 1.5.
+- [Release notes](https://turf.build/docs/releases/1-6/): 1.0 to 1.6.
 
 ## Start here
 
 - [Use cases](https://turf.build/use-cases/): five things people build with Turf, each with its day 1 and day 2: GPU clouds from metal to tokens, managed services on Kubernetes fleets, products that install themselves, the ultimate infrastructure agent, and pull request to production, Terraform CI/CD with an agent in the pipeline.
-- [Turf 1.0](https://turf.build/engine/): the announcement. A self-hosted, autonomous infrastructure-as-code tool built on OpenTofu: the operating model (every change a Terraform plan, reviewed and approved), the engine, built on Restate for durable execution, how it watches for drift between runs (https://turf.build/engine/#drift: the sweep and its per-provider read budget; the confirming read; durable timers; a watcher for Kubernetes clusters, coming soon), the three ecosystems it runs as they are, what is in 1.0, and what comes next.
+- [Turf 1.0](https://turf.build/engine/): the announcement. A self-hosted, autonomous infrastructure-as-code tool built on OpenTofu: the operating model (every change a Terraform plan, reviewed and approved), the engine, built on Restate for durable execution, how it watches for drift between runs (https://turf.build/engine/#drift: the sweep and its per-provider read budget; the confirming read; durable timers; the Turf watcher for Kubernetes), the three ecosystems it runs as they are, what is in 1.0, and what comes next.
 - [Get started](https://turf.build/get-started/): install, connect Turf to Claude Code, Cursor, Codex, Gemini CLI, VS Code or any MCP client, and deploy from your agent; or run the standalone CLI.
 - [Reference architectures](https://turf.build/reference-architectures/): the index of the three papers below.
 - [Metal to Tokens](https://turf.build/reference-architectures/metal-to-tokens/): a reference architecture for managed GPU cloud infrastructure, as code — a neocloud from pools of inventory to a cluster that has passed NVCRE certification, with day 2 on the provider's runbook. The PDF: https://get.turf.build/papers/turf-neocloud-reference-architecture.pdf
 - [Pull Request to Production](https://turf.build/reference-architectures/pull-request-to-production/): a reference architecture for Terraform delivery on GitHub Agentic Workflows, with an agent in the pipeline — the plan judged by a policy in plain language on every pull request, approved as that exact plan, verified from inside the apply through a turf action, promoted by GitHub Environment; the pipeline is public at https://github.com/turfbuild/turf-agentic-workflows. The PDF: https://get.turf.build/papers/turf-pull-request-to-production.pdf
 - [Agentic IaC for Platform Teams](https://turf.build/reference-architectures/agentic-iac-for-platform-teams/): a reference architecture for Turf on kagent 1.0 — ask for infrastructure in the kagent chat, read the plan and approve it, and the cluster provisions it: cloud resources, clusters, anything with a Terraform provider. The agent plans, a person approves, only Turf's engine holds the cloud key; the example is public at https://github.com/turfbuild/turf-kagent. The PDF: https://get.turf.build/papers/turf-agentic-iac-for-platform-teams.pdf
-- [Compatibility](https://turf.build/compatibility/): where Turf 1.5 is ahead of Terraform 1.16 and OpenTofu 1.13 — durable runs on Restate, encryption at rest, OpenTelemetry, provider calls that scale out, Terraform actions with overlays, turf actions, multi-round convergence, continuous drift detection — and an honest three-way matrix of every construct, with what is refused and what is coming soon.
+- [Compatibility](https://turf.build/compatibility/): where Turf 1.6 is ahead of Terraform 1.16 and OpenTofu 1.13 — durable runs on Restate, encryption at rest, OpenTelemetry, provider calls that scale out, Terraform actions with overlays, turf actions, multi-round convergence, continuous drift detection — and an honest three-way matrix of every construct, with what is refused and what is coming soon.
 - [Demos](https://turf.build/demo/): three public examples to run yourself, with their walkthroughs, then two recordings from before 1.0.
 
 The home page's feature grid (https://turf.build/#features) scores
