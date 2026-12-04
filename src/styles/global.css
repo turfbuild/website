@@ -498,14 +498,16 @@ footer { border-top: 1px solid var(--hair); background: var(--panel); }
 .codeblock pre .kw { color: var(--term-blue); font-weight: 600; }
 
 /* pricing tiers */
-.tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: stretch; }
-@media (max-width: 900px) { .tiers { grid-template-columns: 1fr; } }
+.tiers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+@media (max-width: 1040px) { .tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .tiers { grid-template-columns: 1fr; } }
 .tier { border: 1px solid var(--hair); border-radius: 16px; background: var(--panel);
   padding: 26px 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: var(--shadow); }
 .tier.featured { border-color: color-mix(in srgb, var(--ok) 45%, var(--hair)); }
 .tier .name { font-family: var(--mono); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--ok); font-weight: 600; }
 .tier .price { font-family: var(--display); font-weight: 800; font-size: 30px; letter-spacing: -.02em; }
 .tier .price small { font-size: 14px; font-weight: 500; color: var(--muted); }
+.tier .price-more { color: var(--ink); font-size: 14px; font-weight: 600; margin: -8px 0 0; }
 .tier .blurb { color: var(--muted); font-size: 14px; margin: 0; }
 .tier ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
 .tier li { display: flex; gap: 10px; font-size: 14px; color: var(--muted); }

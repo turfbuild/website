@@ -15,7 +15,7 @@ encrypted at rest, OpenTelemetry® built in, and since 1.4 a read-only console o
 runs, rounds and approvals. Since 1.5 the engine also watches between plans (continuous drift detection):
 a paced sweep of provider reads over every object a workspace manages, on a cycle you set, each
 signal confirmed by one read and classified, noise dropped, and what holds up sent to
-the agent as a drift notice (`watch`, `status`, the console, a webhook). A sensor that reports
+the agent as a drift notice (`watch`, `status`, the console, a webhook). A watcher that reports
 changes in a Kubernetes® cluster as they happen is coming soon. The agent remediates,
 adopts or suppresses; the fix is a plan that reads only what drifted and is approved like any
 other. The engine detects and notifies, and never applies on its own. The engine and its MCP server (`turf-mcp-server`) are the product. Install it and connect
@@ -59,7 +59,7 @@ The Turf docs are at https://turf.build/docs/ (one current version; features tha
 ## Start here
 
 - [Use cases](https://turf.build/use-cases/): five things people build with Turf, each with its day 1 and day 2: GPU clouds from metal to tokens, managed services on Kubernetes fleets, products that install themselves, the ultimate infrastructure agent, and pull request to production, Terraform CI/CD with an agent in the pipeline.
-- [Turf 1.0](https://turf.build/engine/): the announcement. A self-hosted, autonomous infrastructure-as-code tool built on OpenTofu: the operating model (every change a Terraform plan, reviewed and approved), the engine, built on Restate for durable execution, how it watches for drift between runs (https://turf.build/engine/#drift: the sweep and its per-provider read budget; the confirming read; durable timers; a sensor for Kubernetes clusters, coming soon), the three ecosystems it runs as they are, what is in 1.0, and what comes next.
+- [Turf 1.0](https://turf.build/engine/): the announcement. A self-hosted, autonomous infrastructure-as-code tool built on OpenTofu: the operating model (every change a Terraform plan, reviewed and approved), the engine, built on Restate for durable execution, how it watches for drift between runs (https://turf.build/engine/#drift: the sweep and its per-provider read budget; the confirming read; durable timers; a watcher for Kubernetes clusters, coming soon), the three ecosystems it runs as they are, what is in 1.0, and what comes next.
 - [Get started](https://turf.build/get-started/): install, connect Turf to Claude Code, Cursor, Codex, Gemini CLI, VS Code or any MCP client, and deploy from your agent; or run the standalone CLI.
 - [Reference architectures](https://turf.build/reference-architectures/): the index of the three papers below.
 - [Metal to Tokens](https://turf.build/reference-architectures/metal-to-tokens/): a reference architecture for managed GPU cloud infrastructure, as code — a neocloud from pools of inventory to a cluster that has passed NVCRE certification, with day 2 on the provider's runbook. The PDF: https://get.turf.build/papers/turf-neocloud-reference-architecture.pdf
@@ -110,7 +110,7 @@ Five things people build with Turf, at [turf.build/use-cases/](https://turf.buil
 
 ## Company
 
-- [Pricing](https://turf.build/pricing/): one binary, three ways to run it: the Community Edition, free within the Community limits; a 30-day evaluation or a free 60-day pilot; and a commercial license for government and larger organizations. No license key.
+- [Pricing](https://turf.build/pricing/): one binary, every feature on every plan, priced by billable workspaces: Community, free within the Community limits; Starter, $5,000 a year up to 50 billable workspaces or $10,000 up to 100, with limited support; Standard, $30,000 a year with 100 included, then $100 a workspace to 500 and $50 to 2,500, with business-hours support; and AI infrastructure and enterprise, priced per GPU server, with 24x7 support and sovereign and air-gapped delivery. Prices in US dollars a year. A 30-day evaluation or a free 60-day pilot. No license key.
 - [Licensing](https://turf.build/licensing/): the license in plain words, from release 1.5: who uses Turf free, the Community limits, the 30-day evaluation, the Common Paper Pilot Agreement, commercial licenses, how the terms are accepted, the telemetry disclosure, and licensing@turf.build. Releases 1.0 to 1.4 keep the license they shipped with.
 - [License terms](https://turf.build/license/v1/): the Turf Community Edition License 1.0, word for word: the binding text, on the Common Paper Software License Agreement Standard Terms 1.1.
 - [Community](https://turf.build/community/): Discord for questions and ideas (https://turf.build/discord/), GitHub Issues for bugs and feature requests (https://github.com/turfbuild/turf/issues), and the newsletter for release notes (https://turf.build/newsletter/).
