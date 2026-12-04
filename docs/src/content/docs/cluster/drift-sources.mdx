@@ -33,8 +33,8 @@ turf-engine drift source add prod-east \
 
 `add` replaces a registration of the same name. For a local engine the server started,
 `turf-mcp-server engine status` prints the ingress address. That engine takes registrations and does
-not serve a watcher: the server starts it without the flag [below](#open-the-endpoint). To serve
-one, run `turf-engine` yourself with it.
+not serve a watcher: its ingress is a socket on your machine, which no cluster can reach. To serve
+one, run `turf-engine` yourself, with an ingress the watcher can [reach](#guard-the-endpoint).
 
 A provider type carries its registry hostname, and `hashicorp/kubernetes` means the default one. A
 workspace whose state names the provider under another hostname (`registry.terraform.io`) needs that
@@ -62,10 +62,10 @@ Removing a source shuts its endpoint. Workspaces' bindings to it stay as they ar
 and those workspaces can still change every other drift setting. Registering the name again brings
 the bindings back to life.
 
-## Open the endpoint
+## Guard the endpoint
 
-Registering a source opens nothing. Its watcher posts to the signals endpoint, which the engine
-serves on its ingress only when started with `--preview-feed-ingress`, a development preview:
+A source's watcher posts to the signals endpoint, which the engine serves on its ingress. A post
+under a name that is not registered is refused. The two paths, for a source named `prod-east`:
 
 ```text
 POST /restate/scope/prod-east/call/turf.Signals/prod-east/Post       the watcher's events
@@ -77,8 +77,9 @@ POST /restate/scope/prod-east/call/turf.Signals/prod-east/WatchSet   what to wat
 
 <Aside type="caution">
 The endpoint checks no credential. Anything that can reach the ingress can post to it, and the
-ingress also serves the handlers that start a run. Open it only where the network already decides
-who reaches the ingress, and put a route in front that admits the two paths above and nothing else.
+ingress also serves the handlers that start a run. Run it only where the network already decides
+who reaches the ingress: a network policy, or a route in front that admits the two paths above and
+nothing else.
 [Install the Kubernetes watcher](#install-the-kubernetes-watcher) describes a route that also checks
 who is posting.
 </Aside>
