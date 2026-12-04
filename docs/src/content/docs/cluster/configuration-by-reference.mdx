@@ -71,7 +71,7 @@ With neither argument the tag is `latest`.
 ```text
 init({
   config_alias: "fleet",
-  source: "oci://ghcr.io/turfbuild/turf-examples/package//terraform/aws/lambda-fleet?tag=1.2.0"
+  source: "oci://ghcr.io/turfbuild/turf-examples/package//terraform/aws/lambda-fleet?tag=1.1.0"
 })
 ```
 
@@ -137,7 +137,7 @@ its entry carries `config_moved`, with the source the alias now names.
 ```text
 init({
   config_alias: "fleet",
-  source: "oci://ghcr.io/turfbuild/turf-examples/package//terraform/aws/lambda-fleet?tag=1.3.0"
+  source: "oci://ghcr.io/turfbuild/turf-examples/package//terraform/aws/lambda-fleet?tag=1.2.0"
 })
 open({ config_alias: "fleet", workspace_name: "demo", … })   # the same values as before
 ```
