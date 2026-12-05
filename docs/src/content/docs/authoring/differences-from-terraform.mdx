@@ -5,6 +5,8 @@ sidebar:
   order: 7
 ---
 
+import { Aside } from '@astrojs/starlight/components';
+
 Turf™ is built on the OpenTofu® framework and runs ordinary Terraform® configurations. Where it does
 not do what Terraform does, it says so. A few constructs are refused by name, a few command-line
 habits have no equivalent, and a few behaviours differ. Each is here with what to do instead. For the feature-by-feature matrix, see
@@ -99,3 +101,27 @@ Turf actions and provider actions are in [Actions and overlays](/docs/authoring/
   installs under a data directory of its own, one per workspace, never in the configuration. `init`
   refuses a second configuration on a data directory another already uses, as an absolute
   `TF_DATA_DIR` makes every one: make it relative to give each configuration its own.
+
+## Version constraints
+
+A `.tf` file is written for Terraform, so Turf checks its `required_version` against Terraform 1.16,
+the version it is compatible with; a `.tofu` file is written for OpenTofu, so Turf checks it against
+OpenTofu 1.13.10, exactly as `tofu` does.
+
+| Constraint | Checked against |
+|---|---|
+| `required_version` in a `.tf` or `.tf.json` file | Terraform 1.16 |
+| `required_version` in a `.tofu` or `.tofu.json` file, and `language { compatible_with { opentofu = "…" } }` in any file | OpenTofu 1.13.10 |
+
+Every module is checked, the root and each child. A constraint the version does not meet is refused,
+as Terraform refuses it.
+
+<Aside type="tip" title="A different constraint for Turf than for Terraform">
+Use OpenTofu's own pattern: a `versions.tofu` beside `versions.tf`. Terraform reads `versions.tf`;
+OpenTofu and Turf read `versions.tofu` in its place. The `.tofu` file replaces the whole `.tf` file
+of the same name, not only the constraint, so `versions.tofu` carries everything `versions.tf` does,
+`required_providers` included. Turf never writes a `.tofu` file.
+</Aside>
+
+State's `terraform_version` field is not checked, by Turf, Terraform or OpenTofu. Turf writes its
+OpenTofu version there, 1.13.10, as `tofu` does, and Terraform and OpenTofu both read the state.
