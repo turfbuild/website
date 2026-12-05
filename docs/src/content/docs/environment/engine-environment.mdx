@@ -147,8 +147,11 @@ provider "aws" {
 ```
 
 A secret in a provider block arrives through a variable, never a literal. With the credentials in
-the environment a provider gets, a default provider instance needs no block at all; aliased
-instances need their own blocks for what differs.
+the environment a provider gets, a default provider instance needs no block at all. An aliased one
+needs a block for what differs, and one block with `for_each` can configure
+[several instances](/docs/authoring/providers/#several-instances-from-one-block). Every instance
+starts with this same environment, so what tells them apart (a profile, a kubeconfig context, a role)
+goes in the block's arguments, from `each.value`.
 
 ## Drift detection
 

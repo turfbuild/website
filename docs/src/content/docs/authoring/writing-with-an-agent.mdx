@@ -105,7 +105,7 @@ Turf does not require it, but it is the layout most readers expect:
 | File | Holds |
 |---|---|
 | `versions.tf` | `terraform { required_providers { … } backend "…" { … } }`, each provider pinned `~> MAJOR.MINOR` |
-| `providers.tf` | `provider` blocks, one per aliased instance |
+| `providers.tf` | `provider` blocks: one per alias, or one with `for_each` for several instances |
 | `variables.tf` | `variable` blocks |
 | `main.tf`, or one file per concern | resources, data sources, modules, locals |
 | `outputs.tf` | `output` blocks |

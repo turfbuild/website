@@ -84,7 +84,8 @@ output.
 
 **`state_list`** lists the resources in state (`tofu state list`): one row per instance in address
 order, with its provider, schema version, taint, dependencies and identity, plus the root outputs.
-`include_values` adds each resource's attributes.
+A resource bound to one instance of a `provider` block with `for_each` also shows `provider_key`,
+that instance's key. `include_values` adds each resource's attributes.
 
 **Sensitive values** print as `__cty_sensitive__` unless `show_sensitive` is set. Set it only when the
 secret is needed: it enters the conversation.

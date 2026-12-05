@@ -250,8 +250,13 @@ now reaches this workspace as it happens, and the daily sweep stays as the backs
   alias after a dot: `kubernetes.east`. The name comes from the source address, not from a local
   name in `required_providers`. A cluster managed through two providers takes an entry for each
   (`kubernetes.east` and `helm.east`, both to `prod-east`).
-- **`sources` is the whole list.** It replaces the bindings as they stand, and `[]` clears them. A
-  call that leaves `sources` out keeps them. `status` spells out the bindings that stand, and a
+- **An instance of a `for_each` provider block takes its key.** Where one `provider` block makes
+  [several instances](/docs/authoring/providers/#several-instances-from-one-block), an entry binds
+  one of them by its key, a quoted string: `kubernetes.cluster["east"]`. Each instance takes an
+  entry of its own, to a source of its own: two instances never share one. The block with no key
+  (`kubernetes.cluster`) names none of them and is refused.
+- **`sources` is the whole list,** of up to 128 entries. It replaces the bindings as they stand, and
+  `[]` clears them. A call that leaves `sources` out keeps them. `status` spells out the bindings that stand, and a
   result names any binding the call dropped.
 - **A source must be registered**, and for the configuration's provider type. A name the engine
   does not hold is refused, and the refusal lists the ones it holds.
@@ -434,7 +439,7 @@ address leaves its notice open. Turning detection off closes every open notice.
 | `settle` | Seconds of quiet before an object marked as changed is read; `0` takes the engine's 30. |
 | `sweep` | Seconds for one sweep cycle; `0` turns the sweep off. |
 | `confirm` | `false`: no confirming read, and no sweep. `true`, the default: a settled object is read against the standing seal. |
-| `sources` | The whole list of `{ source, provider }` entries, each binding one of the workspace's provider configurations to a registered [drift source](#hear-a-change-as-it-happens). `[]` clears it. An entry without `source` asks you to pick. |
+| `sources` | The whole list of `{ source, provider }` entries, 128 at most, each binding one of the workspace's provider configurations (`kubernetes.east`), or one instance of a `for_each` block (`kubernetes.cluster["east"]`), to a registered [drift source](#hear-a-change-as-it-happens). `[]` clears it. An entry without `source` asks you to pick. |
 
 Name at least one of the five. `drift_sources` takes one argument, and reads only:
 

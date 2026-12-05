@@ -94,7 +94,8 @@ invoke({ action: { type: "turf_action", name: "check",
 
 Its `config` is literal values: a `${` in it is text, not an expression. An action whose config needs
 nested blocks is declared in a `*.turf.hcl` file instead. `provider` names the provider instance to run
-it on (`aws.west`); omit it for the default.
+it on, as a `provider` argument does: `aws.west`, or `kubernetes.cluster["east"]` for one instance
+of a block with `for_each`, its key a quoted string and never an expression. Omit it for the default.
 
 **One round.** `invoke` stops at its plan gate like every start verb; `plan` plans the invocation and
 stops at its approval point; `apply` with the digest runs it. A turf action returns `awaiting_actions`
@@ -110,7 +111,7 @@ is authoring: see [Terraform actions and overlays](/docs/authoring/actions-and-o
 | Argument | Meaning |
 |---|---|
 | `action_addr` | An action the configuration declares, by address (`action.aws_lambda_invoke.warm`, `module.app.action.turf_action.check`). Set this or `action`. |
-| `action` | An action to run without declaring it: `type` (`aws_lambda_invoke`, `turf_action`), `name` (default `invoke`), `config` (its attributes) and `provider` (the instance, such as `aws.west`). Set this or `action_addr`. |
+| `action` | An action to run without declaring it: `type` (`aws_lambda_invoke`, `turf_action`), `name` (default `invoke`), `config` (its attributes) and `provider` (the instance, such as `aws.west` or `kubernetes.cluster["east"]`). Set this or `action_addr`. |
 | `workspace_alias`, `var`, `var_file`, `overlays`, `plan_only` | As for every start verb: see [Deploy or update with up](/docs/using/up/#arguments). |
 
 ## Related
