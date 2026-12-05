@@ -112,7 +112,8 @@ provider "azurerm" {
   Terraform®. Providers that read credentials from the environment work that way, and the
   environment is the [engine's](/docs/environment/engine-environment/), with
   [the variables you name](/docs/environment/provider-environment/) over it.
-- **Every aliased instance needs its own block.**
+- **Every alias needs a block:** one block for each, or one block with `for_each` that makes
+  [several instances](#several-instances-from-one-block).
 - **A sensitive attribute arrives as an expression** (`var.token`), never a literal.
 - **Only the root module declares provider blocks.** A module that declares its own is refused. The
   module declares `configuration_aliases` in its `required_providers`, and the caller passes
@@ -135,6 +136,78 @@ resource "azurerm_resource_group" "west" {
 ```
 
 Without `provider`, a resource uses the default instance of its type prefix: `aws_vpc` uses `aws`.
+
+### Several instances from one block
+
+A `provider` block with `for_each` makes one configured instance for each element, and a key picks
+one:
+
+```hcl
+variable "clusters" {
+  type = map(object({ host = string }))
+}
+
+provider "kubernetes" {
+  alias    = "cluster"
+  for_each = var.clusters
+  host     = each.value.host
+}
+
+resource "kubernetes_namespace" "ns" {
+  for_each = var.clusters
+  provider = kubernetes.cluster[each.key]
+}
+
+module "addons" {
+  for_each  = var.clusters
+  source    = "./addons"
+  providers = { kubernetes = kubernetes.cluster[each.key] }
+}
+```
+
+Each instance is configured with its own `each.key` and `each.value` and runs as its own provider
+process. This is provider `for_each` as OpenTofu has it, with the same rules. Terraform has none.
+
+- **The block needs an `alias`.** There is no provider `count`.
+- **The collection is known when the configuration loads.** It reads variables and locals, never a
+  resource attribute. It is a map or a set of strings, and every key is a string. An empty one makes
+  no instances.
+- **A key goes wherever a provider is chosen:** a resource's or data source's `provider` argument, a
+  module call's `providers` entry, a root action or an ephemeral resource. A block with `for_each` is
+  always named with a key.
+- **Keys are written in the root module,** where the provider blocks are. A child module receives a
+  configured provider under its own name, as before, and never sees the key.
+
+State keeps the key with each resource instance, in the OpenTofu format, so a state file moves
+between OpenTofu and Turf in both directions.
+
+**An instance that cannot be configured yet defers.** When an instance's block reads something not
+yet applied, such as a cluster's endpoint before the cluster exists, that instance's resources defer
+to a later round (`provider_config_unknown`), and whatever depends on them waits with them. The other
+instances plan and apply.
+
+**Differs from OpenTofu.** A key expression that is not known at plan defers its resource instance
+to a later round the same way. OpenTofu fails the plan.
+
+#### Removing a key
+
+State records which instance made each object, and the object's delete goes through that instance.
+Removing an element from the provider's `for_each` while objects it made still exist is an error,
+"Provider instance not present", as in OpenTofu. Take it in two steps:
+
+1. Remove the resources and keep the provider's element, then apply. Where one collection drives
+   both, as above, give the resources a collection of their own that leaves the element out.
+2. Remove the element from the provider's `for_each`.
+
+A key the block does not make is the same error, and it names the keys the block makes.
+
+#### Moving from one block per alias
+
+To replace several aliased blocks with one `for_each` block, edit the configuration and run `up`
+once. The plan changes no object, and state adopts the new instances. Then carry on.
+
+Run that `up` before any `destroy`. Until it applies, state still names the old blocks, and a
+destroy needs them in the configuration.
 
 ### Expressions in provider blocks
 
