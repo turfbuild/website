@@ -166,28 +166,36 @@ module "addons" {
 ```
 
 Each instance is configured with its own `each.key` and `each.value` and runs as its own provider
-process. This is provider `for_each` as OpenTofu has it, with the same rules. Terraform has none.
+process. This is provider `for_each` as OpenTofu has it. Terraform has no provider `for_each`, so a
+configuration that uses it runs under Turf and `tofu`.
 
 - **The block needs an `alias`.** There is no provider `count`.
-- **The collection is known when the configuration loads.** It reads variables and locals, never a
-  resource attribute. It is a map or a set of strings, and every key is a string. An empty one makes
-  no instances.
+- **The collection is known when the configuration loads.** It reads variables, locals, `path` and
+  `terraform.workspace`, never a resource or a data source, and it is never sensitive. It is a map
+  or a set of strings, and every key is a string. An empty one makes no instances.
 - **A key goes wherever a provider is chosen:** a resource's or data source's `provider` argument, a
-  module call's `providers` entry, a root action or an ephemeral resource. A block with `for_each` is
-  always named with a key.
+  module call's `providers` entry, an action or an ephemeral resource. It is a literal
+  (`kubernetes.cluster["east"]`) or an expression (`kubernetes.cluster[each.key]`), evaluated for
+  each resource instance or each instance of the module call. A block with `for_each` is always
+  named with a key.
 - **Keys are written in the root module,** where the provider blocks are. A child module receives a
-  configured provider under its own name, as before, and never sees the key.
+  configured provider under its own name, as it receives any configuration, and never sees the key.
+- **An action's key cannot read `caller`** or the resource that triggers it.
 
 State keeps the key with each resource instance, in the OpenTofu format, so a state file moves
-between OpenTofu and Turf in both directions.
+between OpenTofu and Turf in both directions. `state_list` shows it as `provider_key`.
 
 **An instance that cannot be configured yet defers.** When an instance's block reads something not
 yet applied, such as a cluster's endpoint before the cluster exists, that instance's resources defer
 to a later round (`provider_config_unknown`), and whatever depends on them waits with them. The other
 instances plan and apply.
 
-**Differs from OpenTofu.** A key expression that is not known at plan defers its resource instance
-to a later round the same way. OpenTofu fails the plan.
+**Differs from OpenTofu.** A key that is not known at plan defers its resource instance, or its
+instance of the module call, to a later round the same way. OpenTofu fails the plan. An action
+whose key is not known yet on any of its instances defers whole, with the resources that trigger it.
+
+During a `destroy`, a key on a module call's `providers` entry or on a data source cannot read a
+resource's value: write those keys from `each.key`, a variable or a literal, which always work.
 
 #### Removing a key
 
@@ -195,19 +203,39 @@ State records which instance made each object, and the object's delete goes thro
 Removing an element from the provider's `for_each` while objects it made still exist is an error,
 "Provider instance not present", as in OpenTofu. Take it in two steps:
 
-1. Remove the resources and keep the provider's element, then apply. Where one collection drives
-   both, as above, give the resources a collection of their own that leaves the element out.
+1. Remove the resources and keep the provider's element, then run `up`.
 2. Remove the element from the provider's `for_each`.
 
-A key the block does not make is the same error, and it names the keys the block makes.
+Where one collection drives both, as above, an element leaves both at once and meets that error.
+Every plan warns of it once in its diagnostics: "Provider configuration for_each matches resource"
+(or "… matches module"), a warning from OpenTofu. Give the resources a narrower collection, so an
+element leaves them one `up` before it leaves the block:
+
+```hcl
+variable "retired" {
+  type    = set(string)
+  default = []
+}
+
+resource "kubernetes_namespace" "ns" {
+  for_each = { for k, c in var.clusters : k => c if !contains(var.retired, k) }
+  provider = kubernetes.cluster[each.key]
+}
+```
+
+The warning's own suggestion, a targeted destroy, does not apply: Turf has no `-target`.
+
+A key the block does not make is the same error, and it names the keys the block makes. A null,
+sensitive or ephemeral key is "Invalid provider instance key".
 
 #### Moving from one block per alias
 
-To replace several aliased blocks with one `for_each` block, edit the configuration and run `up`
-once. The plan changes no object, and state adopts the new instances. Then carry on.
+To replace several aliased blocks with one `for_each` block, point each resource and each
+`providers` entry at its key and run `up` once. The plan changes no object, and state adopts the new
+instances. A `moved` block is needed only where a resource's own address changes too.
 
-Run that `up` before any `destroy`. Until it applies, state still names the old blocks, and a
-destroy needs them in the configuration.
+Run that `up` before any `destroy`, and before you remove a resource made under the old blocks.
+Until it applies, state still names the old blocks, and a delete needs them in the configuration.
 
 ### Expressions in provider blocks
 

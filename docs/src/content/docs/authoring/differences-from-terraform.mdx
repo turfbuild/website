@@ -80,12 +80,15 @@ Turf actions and provider actions are in [Actions and overlays](/docs/authoring/
   [Send a variable to providers](/docs/environment/provider-environment/).
 - **An import whose `id`, `to` key or `for_each` is unknown defers** its resource to a later round
   instead of failing.
-- **A provider instance key that is unknown defers** its resource instance to a later round, where
-  OpenTofu fails the plan. The key is the one that picks an instance of a `provider` block with
-  `for_each`. See [Several instances from one block](/docs/authoring/providers/#several-instances-from-one-block).
-- **A destroy goes through the provider instance that state records.** After a resource moves to
+- **A provider instance key that is unknown defers** its resource instance, or its instance of a
+  module call, to a later round, where OpenTofu fails the plan. The key is the one that picks an
+  instance of a `provider` block with `for_each`, which Terraform does not have. See
+  [Several instances from one block](/docs/authoring/providers/#several-instances-from-one-block).
+- **A destroy goes through the provider instance that state records** for each object, where
+  OpenTofu evaluates the key again for a resource that is still declared. After a resource moves to
   another instance, or a block gains `for_each`, run `up` once before a `destroy`: until then the
-  destroy needs the configuration the objects were made under.
+  destroy needs the configuration the objects were made under, and says "Provider instance not
+  present".
 - **`list` is refused** when the backend body reads `terraform.workspace`.
 - **`path.cwd` is the configuration directory,** as `tofu` gives it when run inside that directory, not
   a launch directory, which an MCP client does not have. Give paths a module resolves against

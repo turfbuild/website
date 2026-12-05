@@ -103,7 +103,8 @@ in place is safe.
 provider's import ID) or `identity` (the provider's identity attributes, which `provider_describe`
 shows). The round reads each target and nothing else. It stops at its approval point like any round,
 and `apply` writes the objects into state. If any target is refused, the plan fails and nothing is
-imported. The provider instance is the resource's own, as with `tofu import`.
+imported. The provider instance is the resource's own, as with `tofu import`: its alias, and its key
+where the provider block has `for_each`.
 
 **Then bring it under management.** After the tool's round:
 

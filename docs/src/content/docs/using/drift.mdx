@@ -252,8 +252,9 @@ now reaches this workspace as it happens, and the daily sweep stays as the backs
   (`kubernetes.east` and `helm.east`, both to `prod-east`).
 - **An instance of a `for_each` provider block takes its key.** Where one `provider` block makes
   [several instances](/docs/authoring/providers/#several-instances-from-one-block), an entry binds
-  one of them, written as the configuration writes it: `kubernetes.cluster["east"]`. Each instance
-  takes an entry of its own, to its own source.
+  one of them by its key, a quoted string: `kubernetes.cluster["east"]`. Each instance takes an
+  entry of its own, to a source of its own: two instances never share one. The block with no key
+  (`kubernetes.cluster`) names none of them and is refused.
 - **`sources` is the whole list,** of up to 128 entries. It replaces the bindings as they stand, and
   `[]` clears them. A call that leaves `sources` out keeps them. `status` spells out the bindings that stand, and a
   result names any binding the call dropped.
