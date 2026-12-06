@@ -37,14 +37,13 @@ something.
 
 Turf actions and provider actions are in [Actions and overlays](/docs/authoring/actions-and-overlays/).
 
-Three constructs of the Terraform 1.16 language are refused when the configuration loads, with the
+Two constructs of the Terraform 1.16 language are refused when the configuration loads, with the
 error OpenTofu gives for them:
 
 | Construct | Write instead |
 |---|---|
 | An `import` block in a child module | The block in the root module, with a module-qualified target: `to = module.child.aws_s3_bucket.this`. |
 | `type` on an `output` | Drop the argument and convert in the expression: `value = tostring(…)`, or `convert(value, type)`. |
-| A `store` block in `terraform_data` | `terraform_data` without it: the built-in resource is OpenTofu's, which has no `store` block. `input`, `output` and `triggers_replace` work as before. |
 
 ## Not available
 
