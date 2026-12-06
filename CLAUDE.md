@@ -508,6 +508,9 @@ is unchanged. None of the three is scheduled, so no note says "coming soon". Sou
 1.16 changelogs, `terraform providers schema -json` on 1.16.2, `tofu validate` on 1.13.10, and the
 fork's import refusal (`internal/configs/config_build.go`). The docs carry the same three with
 their remedies in `docs/…/authoring/differences-from-terraform.mdx`, under "Refused constructs".
+For 1.7 (prepared 2026-12-05, to publish with the release) the `store` row goes to ✅ (Terraform
+1.16's semantics, built in turf-engine#242 from Terraform's docs and black-box runs, never its source),
+and the docs table drops it, leaving two refused constructs.
 
 `pages/telemetry.astro` mirrors turf's public `docs/telemetry.md`
 (`github.com/turfbuild/turf`) field for field: every field, value, switch and precedence rule is
