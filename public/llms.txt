@@ -115,6 +115,8 @@ Five things people build with Turf, at [turf.build/use-cases/](https://turf.buil
 - [License terms](https://turf.build/license/v1/): the Turf Community Edition License 1.0, word for word: the binding text, on the Common Paper Software License Agreement Standard Terms 1.1.
 - [Community](https://turf.build/community/): Discord for questions and ideas (https://turf.build/discord/), GitHub Issues for bugs and feature requests (https://github.com/turfbuild/turf/issues), and the newsletter for release notes (https://turf.build/newsletter/).
 - [Contact](https://turf.build/contact/): the pilot program, commercial licensing, the newsletter, and `security@turf.build` for private security reports.
+- [Security](https://turf.build/security/): Turf is self-hosted, with no hosted control plane; signed releases with a bill of materials; air-gapped installation; how to report a vulnerability.
+- [Security notice, December 2026](https://turf.build/security/hashicorp-2026-12/): Turf is not affected by the HashiCorp security incidents of December 2026 (HCSEC-2026-64); what Turf ships, where providers come from by default, and the recommendation to commit `.terraform.lock.hcl` and hold provider upgrades.
 - [Privacy](https://turf.build/privacy/)
 - [Telemetry](https://turf.build/telemetry/): every field the Turf engine sends as anonymous usage telemetry, what it never sends, where the events go, and how to turn it off.
 

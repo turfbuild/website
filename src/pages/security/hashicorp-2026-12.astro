@@ -1,0 +1,97 @@
+---
+import Layout from '../../layouts/Layout.astro';
+// A dated security notice. Text of record and the evidence behind each sentence:
+// headquarters/marketing/launch/hcp-terraform-statement.md. Two sentences age: "As of December 10"
+// (the provider release dates) and the suspension of HCP Terraform. Re-read HashiCorp's bulletin
+// before editing, and move `updated` with every change to the page's facts.
+const published = 'December 10, 2026';
+const updated = 'December 10, 2026';
+const bulletin =
+  'https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844';
+const title = 'Turf — Security notice: the HashiCorp incidents of December 2026';
+const description =
+  'Turf is not affected by the HashiCorp security incidents of December 2026. What Turf ships, where your providers come from, and what we recommend: commit the lock file and hold provider upgrades.';
+---
+
+<Layout title={title} description={description}>
+  <section class="subhero">
+    <div class="wrap">
+      <p class="eyebrow"><span class="dot"></span> Security notice</p>
+      <h1>Turf and the HashiCorp security incidents of December 2026</h1>
+      <p class="lede"><strong>Turf™ is not affected, and Turf itself needs no action from
+        you.</strong> Published {published}. Last updated {updated}. We update this page as
+        HashiCorp's investigation moves.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <h2>What happened</h2>
+      <div class="prose">
+        <p>HashiCorp has reported two incidents: malicious activity in its CI systems, identified
+          on December 5, and unauthorized access within the HCP Terraform® environment, which it
+          suspended on December 9. Its security bulletin,
+          <a href={bulletin}>HCSEC-2026-64</a>, is the source for both, and for the guidance
+          below.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt">
+    <div class="wrap">
+      <h2>How Turf stands</h2>
+      <div class="prose">
+        <ul>
+          <li><strong>Turf's releases contain no HashiCorp binaries, images or build
+            actions.</strong> The open-source HashiCorp Go libraries compiled into Turf are pinned
+            by checksum, and every version predates December 5. Each release carries signed build
+            provenance and a bill of materials.
+            <a href="/docs/security/verify-releases/">Verify a release.</a></li>
+          <li><strong>Turf has no hosted service.</strong> We hold none of your state, credentials
+            or tokens. <a href="/security/">How Turf runs inside your boundary.</a></li>
+          <li><strong>Providers do not come from HashiCorp's release system by default.</strong>
+            Turf resolves a source such as <code>hashicorp/aws</code> against the OpenTofu®
+            registry, which serves OpenTofu's own builds under its own signature. As of December
+            10, no AWS, Azure or Google provider version has been published there since
+            December 3.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <h2>What we recommend</h2>
+      <div class="prose">
+        <p>In line with HashiCorp's guidance:</p>
+        <ol>
+          <li><strong>Commit <code>.terraform.lock.hcl</code>.</strong> Every Turf plan installs
+            exactly what the lock file selects and refuses a package whose checksum differs.
+            <a href="/docs/authoring/providers/#the-lock-file">The lock file.</a></li>
+          <li><strong>Hold provider upgrades.</strong> Do not run <code>init</code> with
+            <code>upgrade: true</code>, and pause automated dependency updates for providers,
+            until HashiCorp closes its investigation.</li>
+          <li><strong>If a configuration names <code>registry.terraform.io</code>,</strong> those
+            packages are HashiCorp's own builds, and HashiCorp's guidance applies to them
+            directly.</li>
+          <li><strong>If your state is in HCP Terraform</strong> (a <code>remote</code> backend
+            pointed at <code>app.terraform.io</code>), those workspaces cannot be opened while the
+            service is suspended. HashiCorp says it will notify customers of any impact. A token
+            saved by <code>turf login app.terraform.io</code> is one to have ready to revoke
+            there: <code>turf logout</code> forgets it on your machine only.
+            <a href="/docs/cli/login/">turf login.</a></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt">
+    <div class="wrap">
+      <h2>Questions</h2>
+      <div class="prose">
+        <p>Write to <a href="mailto:security@turf.build">security@turf.build</a>, or ask in
+          <code>#help</code> on <a href="/discord/">Discord</a>.</p>
+      </div>
+    </div>
+  </section>
+</Layout>
