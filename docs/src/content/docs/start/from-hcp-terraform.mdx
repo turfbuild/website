@@ -1,0 +1,182 @@
+---
+title: Move a workspace from HCP Terraform
+description: "Take a workspace off HashiCorp's hosted platform: the cloud block becomes a backend block, the state moves as it is, and Turf's first plan has no changes."
+sidebar:
+  order: 6
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+import Conversation from '../../../components/Conversation.astro';
+import User from '../../../components/User.astro';
+import Agent from '../../../components/Agent.astro';
+import ToolResult from '../../../components/ToolResult.astro';
+
+A workspace on HCP Terraform® is a configuration, a state, a set of variables and perhaps some
+policies. Turf™ runs the same configuration with the same providers and reads the state Terraform
+wrote, so its first plan has no changes. What you change is where things live: the `cloud` block
+becomes a `backend` block, and the variables and policies come to your side.
+
+The move is not one-way. Terraform reads the state Turf writes: see [Going back](#going-back).
+
+<Aside type="note" title="December 2026">
+While HashiCorp's hosted service is suspended, state held there cannot be downloaded. Everything on
+this page except step 1 can be prepared now, and tried on a workspace whose state you already hold.
+See [Turf and the HashiCorp security incidents](https://turf.build/security/hashicorp-2026-12/).
+</Aside>
+
+## What carries over
+
+| On the platform | With Turf |
+|---|---|
+| Configuration, modules, providers | Unchanged, apart from the `cloud` block. A few constructs are refused by name: see [Differences from Terraform](/docs/authoring/differences-from-terraform/). |
+| State | Moves as it is, to a backend you own. A copied file keeps its lineage and serial; a pushed one starts a new lineage ([step 3](#move-the-workspace)). |
+| Dependency lock file | Rewritten for the OpenTofu® registry. Keep your versions with [step 4](#move-the-workspace). |
+| Workspace variables | Yours to bring: a `.tfvars` file, `TF_VAR_` variables, or a var file outside the configuration for secrets. |
+| Environment variables for providers | Named for the server to send. See [Send a variable to providers](/docs/environment/provider-environment/). |
+| Dynamic provider credentials | No counterpart yet. Give providers credentials from the engine's own environment. [Workload identity](/docs/environment/workload-identity/) is coming soon. |
+| OPA policies | The same rego, with the plan at `input.tfplan`, not `input.plan`. |
+| Sentinel policies | Do not carry. Write the rule in rego. |
+| Modules in the private registry | Keep their source and need the host's token, for as long as you keep the organization. Turf hosts no registry: git and `oci://` sources are the alternatives. |
+| Stacks (`.tfcomponent.hcl`, `.tfdeploy.hcl`) | Not read. |
+| VCS-driven runs, the run queue, teams | No counterpart. A run starts where your agent or your pipeline starts it, and Turf has no hosted organization. |
+
+A configuration that reads another workspace's outputs through `terraform_remote_state` needs an
+edit: that data source is not available yet. Pass the values in as variables.
+
+## Move the workspace
+
+<Steps>
+
+1. **Download the state.** In the directory that still has the `cloud` block, and with the service
+   reachable:
+
+   ```sh
+   terraform state pull > workspace.tfstate
+   ```
+
+   The platform's API serves the same file: the current state version of a workspace
+   (`GET /workspaces/:workspace_id/current-state-version`) carries a `hosted-state-download-url`.
+
+2. **Replace the `cloud` block with a `backend` block** that names a store you own. Do this before
+   Turf's first `init`: Turf refuses a `cloud` block, but not until the plan.
+
+   ```hcl title="versions.tf"
+   terraform {
+     backend "s3" {
+       bucket       = "acme-tfstate"
+       key          = "network/prod.tfstate"
+       region       = "eu-west-1"
+       use_lockfile = true
+     }
+   }
+   ```
+
+   `terraform init -migrate-state` does not move state out of a `cloud` block, which is why the
+   state is downloaded and placed by hand.
+
+3. **Put the state in the new backend.** Copy the file to the object the block names, or push it
+   with OpenTofu:
+
+   ```sh
+   tofu init
+   tofu state push workspace.tfstate
+   ```
+
+   Both give the same resources and a first plan with no changes. They differ in the state's
+   identity: a copied file keeps its lineage and serial, and a push into an empty remote backend
+   writes the state under a new lineage at serial 1. Terraform's `state push` does the same. Copy
+   the file if anything of yours tells states apart by lineage.
+
+4. **Keep your provider versions.** The lock file Terraform wrote names each provider under
+   `registry.terraform.io`. Turf resolves `hashicorp/aws` against the OpenTofu registry, and its
+   `init` selects the newest version your constraints allow, not the version Terraform locked.
+   Either of these keeps what you run today:
+
+   - Run `tofu init` once before Turf's. It moves the lock entries and keeps their versions; step
+     3's `tofu init` already did.
+   - Pin each provider to the exact version in the old lock file (`version = "6.73.0"`).
+
+   Commit the lock file that results. Every plan installs what it selects.
+
+5. **Bring the variables.** Copy the workspace's Terraform variables into `terraform.tfvars`, or
+   into a var file per environment. A variable marked sensitive is write-only on the platform and
+   cannot be read back: take it from the secret store it came from, and keep it in a file outside
+   the configuration that `open`'s `var_file` names. See
+   [Variables and var files](/docs/using/variables/). The workspace's environment variables,
+   cloud credentials among them, are covered in
+   [Where credentials are read](/docs/environment/where-credentials-are-read/).
+
+6. **Open the workspace and plan.** The plan should have no changes.
+
+</Steps>
+
+<Conversation>
+<User>This directory just moved off HCP Terraform. Initialise it, open the workspace and plan. I expect no changes.</User>
+<Agent calls={['init', 'open', 'up → awaiting_plan', 'plan → converged']}>
+
+`init` installed the two providers the lock file selects. The workspace opened on the state as
+Terraform left it, copied into the backend: the same lineage, serial 4, four resources. The plan
+has no changes, so there is nothing to approve and nothing was applied.
+
+</Agent>
+<ToolResult tool="plan" outcome="converged">
+
+```text
+outcome: "converged"   approval: "unneeded"
+planned: 4   applied: 0
+```
+
+</ToolResult>
+</Conversation>
+
+A plan that does show changes at this point is worth reading before anything else. The usual causes
+are a variable that did not come across and a provider version that moved.
+
+## Or keep the state where it is
+
+The `remote` backend speaks the platform's state protocol, so a workspace can stay there as a state
+store while Turf plans and applies on your machines. Replace the `cloud` block with
+`backend "remote"`, set the workspace's execution mode to **Local**, and give the host's token with
+`turf login` or `TF_TOKEN_<host>`. Nothing is downloaded or pushed. The state, and your access to
+it, still depend on the hosted service. See
+[Workspaces and backends](/docs/using/workspaces/).
+
+## Policies
+
+An OPA policy written for the platform reads the plan at `input.plan` and the run at `input.run`.
+Turf serves the plan as the same JSON document, which its examples pass to OPA under a `tfplan`
+key. Change the path in the rego, or build the input with a `plan` key instead; there is no
+`input.run`. The agent evaluates the policy before it asks you to approve, and a deny means the
+plan is not applied. See [Policy checks on a plan](/docs/using/policy/).
+
+Sentinel policies do not run under Turf.
+
+## When a step is refused
+
+| The message | What to do |
+|---|---|
+| "…does not walk cloud block (found: [cloud])" at `plan` | Replace the block with a `backend` block. On a first run, `up` has by then written an empty `terraform.tfstate` in the directory: delete it. |
+| "lineage … is bound to backend … and this open arrives from a different backend" | The engine has seen this state somewhere else, such as a rehearsal on a copy. `close` the workspace, then `open` it with `reconfigure: true`. |
+| "module … needs provider registry.opentofu.org/hashicorp/… from its caller" | The root module names `registry.terraform.io/hashicorp/…` and a child module names plain `hashicorp/…`. Spell the source the same way in both. |
+
+A provider source that names `registry.terraform.io` in full keeps installing from that host, and
+its lock entry stays as Terraform wrote it.
+
+## Going back
+
+Turf writes ordinary state. After a run it records the OpenTofu version in the file, and a
+resource it changed is recorded under `registry.opentofu.org`; the lineage stays the one the
+backend holds. To return, run `terraform init` and then `terraform plan` against the same backend.
+Terraform installs what the state names, plans no changes, and its next apply writes its own
+provider addresses back.
+
+Measured with Terraform 1.16.2, OpenTofu 1.13.10 and Turf 1.6.0.
+
+## Related
+
+- [Workspaces and backends](/docs/using/workspaces/)
+- [Differences from Terraform](/docs/authoring/differences-from-terraform/)
+- [State backend, registries and mirrors](/docs/environment/registries-and-mirrors/)
+- [Compatibility](https://turf.build/compatibility/)
+
+Terraform, HCP Terraform and Sentinel are trademarks of HashiCorp. Turf is not affiliated with, endorsed by, or sponsored by HashiCorp.
