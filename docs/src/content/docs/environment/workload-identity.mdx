@@ -25,7 +25,7 @@ The configuration declares one identity token, `aws`, and its provider reads it 
 engine will mint:
 
 - issuer `https://id.example.com`
-- audience `aws.workload.identity`
+- audience `sts.amazonaws.com`
 - subject, for a plan: `project:default:stack:network:deployment:production:operation:plan`
 - subject, for an apply: `project:default:stack:network:deployment:production:operation:apply`
 
@@ -37,7 +37,7 @@ Does the role's trust policy name these already?
 ```text
 workspace_name: "production"   stack: "network"   workspace_id: "network.production"
 identity:
-  bindings: [ { variable: "aws_identity_token", token: "aws", audience: ["aws.workload.identity"] } ]
+  bindings: [ { variable: "aws_identity_token", token: "aws", audience: ["sts.amazonaws.com"] } ]
   issuer: "https://id.example.com"
   plan_subject:  "project:default:stack:network:deployment:production:operation:plan"
   apply_subject: "project:default:stack:network:deployment:production:operation:apply"
@@ -64,12 +64,13 @@ identity:
 
    ```hcl title="identity.tfdeploy.hcl"
    identity_token "aws" {
-     audience = ["aws.workload.identity"]
+     audience = ["sts.amazonaws.com"]
    }
    ```
 
-   The file holds `identity_token` blocks and nothing else: see
-   [The deployment file](/docs/authoring/deployment-file/).
+   `sts.amazonaws.com` is the usual audience for AWS. For other clouds, see
+   [Audiences by cloud](/docs/authoring/deployment-file/#audiences-by-cloud). The file holds
+   `identity_token` blocks and nothing else.
 
 2. **Declare a variable to receive it,** marked ephemeral, and read it in the provider block.
 

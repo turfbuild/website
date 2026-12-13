@@ -12,7 +12,7 @@ engine mints for a provider to sign in with. To use one, see
 
 ```hcl title="identity.tfdeploy.hcl"
 identity_token "aws" {
-  audience = ["aws.workload.identity"]
+  audience = ["sts.amazonaws.com"]
 }
 ```
 
@@ -28,6 +28,35 @@ its label and audience.
 | Anything else | Refused. The block takes `audience` and no other argument or nested block. |
 
 Declare one block for each audience. Two clouds are two blocks.
+
+## Audiences by cloud
+
+Turf has no default audience. The value has to match what your cloud is set up to accept, and these
+are the usual ones:
+
+| Where the provider signs in | `audience` |
+|---|---|
+| **AWS** | `sts.amazonaws.com`, registered as a client ID of the IAM OIDC provider |
+| **Microsoft Entra ID** | `api://AzureADTokenExchange`. For US Government, `api://AzureADTokenExchangeUSGov`; for China, `api://AzureADTokenExchangeChina` |
+| **Google Cloud** | The full name of the workload identity pool provider, unless you gave it allowed audiences of its own |
+| **Kubernetes®** | No usual value. One the API server accepts from your issuer: an entry in `issuer.audiences`, the `--oidc-client-id` flag, or the client ID of an EKS cluster's OIDC identity provider |
+| **Vault** | No usual value. One in the JWT role's `bound_audiences` |
+
+A deployment file that declares one for each of the first three:
+
+```hcl title="identity.tfdeploy.hcl"
+identity_token "aws" {
+  audience = ["sts.amazonaws.com"]
+}
+
+identity_token "azure" {
+  audience = ["api://AzureADTokenExchange"]
+}
+
+identity_token "gcp" {
+  audience = ["https://iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/turf/providers/turf"]
+}
+```
 
 ## What binds a token to a provider
 

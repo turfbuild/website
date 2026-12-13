@@ -36,8 +36,11 @@ The example uses the issuer URL `https://id.example.com`, the stack `network`, t
    ```sh
    aws iam create-open-id-connect-provider \
      --url https://id.example.com \
-     --client-id-list aws.workload.identity
+     --client-id-list sts.amazonaws.com
    ```
+
+   The audience is the same string in three places: here, in the trust policy's `:aud` condition and
+   in the deployment file.
 
 5. **Write the role's trust policy.** The condition keys are the issuer URL without its scheme,
    then `:aud` and `:sub`.
@@ -54,7 +57,7 @@ The example uses the issuer URL `https://id.example.com`, the stack `network`, t
          "Action": "sts:AssumeRoleWithWebIdentity",
          "Condition": {
            "StringEquals": {
-             "id.example.com:aud": "aws.workload.identity"
+             "id.example.com:aud": "sts.amazonaws.com"
            },
            "StringLike": {
              "id.example.com:sub": "project:default:stack:network:deployment:production:operation:*"
