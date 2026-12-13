@@ -1,16 +1,11 @@
 ---
 title: "Walk-through: an AWS role"
 description: "Set up AWS to trust a Turf engine's identity tokens: publish the issuer's files, register an IAM OIDC provider, and write a role's trust policy for a stack."
-draft: true
 sidebar:
   order: 1.6
 ---
 
 import { Steps } from '@astrojs/starlight/components';
-
-{/* HELD. This page is a draft and is left out of the published site (draft: true). It is drawn
-    from the engine's AWS acceptance setup and from AWS's public documentation, and the acceptance
-    has not been run against an AWS account. Remove the draft flag only after it has. */}
 
 This walk-through sets up one AWS role for one stack, from nothing. It follows
 [Sign in with an identity token](/docs/environment/workload-identity/), with AWS's part spelled out.
