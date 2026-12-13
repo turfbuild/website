@@ -141,9 +141,9 @@ four places, and each has its own owner.
   issuer. Its operator sets one: see
   [The engine as an issuer](/docs/cluster/credentials/#the-engine-as-an-issuer).
 - **The cloud.** The provider reports that the cloud refused the token. The trust policy does not
-  name what was minted, or the cloud cannot fetch the issuer's files. Every plan names the subject
-  it minted in the round's diagnostics, and `status` shows the issuer, the audience and both
-  subjects: compare them with the policy.
+  name what was minted, or the cloud cannot fetch the issuer's files. The console's
+  [Providers tab](/docs/cli/console/#what-it-shows) shows what was minted, after a refused plan too,
+  and `status` shows the issuer, the audience and both subjects: compare them with the policy.
 
 Your agent never gets past one of these with a stored key, or by dropping the binding.
 

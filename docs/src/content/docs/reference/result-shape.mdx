@@ -54,8 +54,8 @@ The other top-level fields:
 | `outputs` | `finalized`: the root outputs the last round finalized. `carried`: the ones carried forward because what they read is still deferred. Names only; `output` reads the values. |
 | `cancelling` | A cancel was asked, and the convergence is finishing what is in flight before it ends. |
 | `error` | What the engine raised, at outcome `error`. |
-| `lineage` | The workspace's statefile lineage, empty before the first round writes one. It is the statefile's own fact, and it changes when the state is replaced. The console addresses a workspace by it. |
-| `stack`, `workspace_id` | For a configuration `init` gave a stack name: the name, and the id the engine knows the workspace by, `<stack>.<workspace name>`. The id stays when the state is replaced. Absent for a workspace of no named stack, which the engine knows by `lineage`. |
+| `lineage` | The workspace's statefile lineage, empty before the first round writes one. It is the statefile's own fact, and it changes when the state is replaced. The console addresses a workspace of no named stack by it. |
+| `stack`, `workspace_id` | For a configuration `init` gave a stack name: the name, and the id the engine knows the workspace by, `<stack>.<workspace name>`. The id stays when the state is replaced, and the console addresses the workspace by it. Absent for a workspace of no named stack, which the engine knows by `lineage`. |
 | `provider_env_names` | The names of the variables the server sent for this convergence's providers. Names only, never a value. See [provider\_env\_names](#provider_env_names). |
 | `console_url` | The convergence's page in the Turf™ console. See [console\_url](#console_url). |
 
