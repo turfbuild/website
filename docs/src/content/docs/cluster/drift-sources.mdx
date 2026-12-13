@@ -79,7 +79,8 @@ POST /restate/scope/prod-east/call/turf.Signals/prod-east/WatchSet   what to wat
 The endpoint checks no credential. Anything that can reach the ingress can post to it, and the
 ingress also serves the handlers that start a run. Run it only where the network already decides
 who reaches the ingress: a network policy, or a route in front that admits the two paths above and
-nothing else.
+nothing else. A proxy that admits callers to their stacks needs this route beside its own rules:
+[Who may act on a stack](/docs/security/engine-access/).
 [Install the Kubernetes watcher](#install-the-kubernetes-watcher) describes a route that also checks
 who is posting.
 </Aside>

@@ -24,7 +24,9 @@ const description =
       <div class="prose">
         <ul>
           <li><strong>No hosted control plane.</strong> There is no Turf service between you and your
-            infrastructure. The engine runs beside your workloads, with the credentials you give it.</li>
+            infrastructure. The engine runs beside your workloads, with the credentials you give it,
+            or with none: a provider can sign in with a short-lived token the engine mints for each
+            plan and each apply. <a href="/docs/concepts/identity-tokens/">Identity tokens.</a></li>
           <li><strong>No license server and no update check.</strong> Turf runs without calling home
             for either. You accept the <a href="/licensing/">license terms</a> once, on your own
             machine, with one command.</li>

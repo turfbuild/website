@@ -54,7 +54,8 @@ The other top-level fields:
 | `outputs` | `finalized`: the root outputs the last round finalized. `carried`: the ones carried forward because what they read is still deferred. Names only; `output` reads the values. |
 | `cancelling` | A cancel was asked, and the convergence is finishing what is in flight before it ends. |
 | `error` | What the engine raised, at outcome `error`. |
-| `lineage` | The workspace's statefile lineage, empty before the first round writes one. The console addresses a workspace by it. |
+| `lineage` | The workspace's statefile lineage, empty before the first round writes one. It is the statefile's own fact, and it changes when the state is replaced. The console addresses a workspace by it. |
+| `stack`, `workspace_id` | For a configuration `init` gave a stack name: the name, and the id the engine knows the workspace by, `<stack>.<workspace name>`. The id stays when the state is replaced. Absent for a workspace of no named stack, which the engine knows by `lineage`. |
 | `provider_env_names` | The names of the variables the server sent for this convergence's providers. Names only, never a value. See [provider\_env\_names](#provider_env_names). |
 | `console_url` | The convergence's page in the Turf™ console. See [console\_url](#console_url). |
 
@@ -204,6 +205,26 @@ sent any carries it, and the key is absent when nothing was sent. It holds names
 started now would send, and `unset`, the declared ones the server's environment does not hold. The key
 is absent when the server declares no provider environment. To declare one, see
 [Send a variable to providers](/docs/environment/provider-environment/).
+
+## identity
+
+`open` and `status` carry `identity` for a workspace whose `open` bound an
+[identity token](/docs/concepts/identity-tokens/) to a variable. It is what a cloud's trust policy
+names, and never a token.
+
+```text
+identity: { bindings: [{ variable, token, audience }], issuer, plan_subject, apply_subject, note }
+```
+
+| Field | Meaning |
+|---|---|
+| `bindings` | Each bound root variable, the label of the token minted for it, and that token's declared audience. |
+| `issuer` | The engine's issuer URL: the `iss` of every token it mints. |
+| `plan_subject`, `apply_subject` | The subject of a plan's token and of an apply's: `project:<project>:stack:<stack>:deployment:<workspace name>:operation:<plan or apply>`. |
+| `note` | Why the issuer or the subjects are absent: the engine is not running yet, the engine issues no tokens (a plan is then refused), or the stack has no name and nothing is applied, so its lineage is not known. |
+
+`init` lists what the configuration declares, as `identity_tokens`: each token's `label` and
+`audience`.
 
 ## Outcomes
 

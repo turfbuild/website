@@ -150,6 +150,13 @@ APIs your providers manage. Providers are separate programs, and they call what 
 
 The console serves its own pages and loads nothing from outside.
 
+**If providers sign in with [identity tokens](/docs/concepts/identity-tokens/)**, one fetch runs the
+other way: whatever verifies a token reads two static files at the engine's issuer URL. The engine
+neither serves them nor calls out for them. For a cloud or an API inside your network, publish them on
+a web server it can reach there. A public cloud has to be able to fetch them itself, so they go where
+it can. They hold a public key and no secret:
+[The engine as an issuer](/docs/cluster/credentials/#the-engine-as-an-issuer).
+
 ## Data at rest
 
 The engine keeps each run's record in restate-server's store: plans, the values of variables, and the

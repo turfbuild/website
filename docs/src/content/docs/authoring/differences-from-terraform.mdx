@@ -29,6 +29,7 @@ something.
 | `count` or `for_each` on an ephemeral resource | One ephemeral resource per instance. |
 | The `cloud` block | A `backend "remote"` for state storage and locking, with the workspace's execution mode `local`. |
 | Test files (`*.tftest.hcl`) in the configuration directory | Keep them out of the directory Turf plans; run them with `tofu test`. |
+| In a deployment file (`*.tfdeploy.hcl`): `deployment` blocks and the rest of the Terraform Stacks format | Only `identity_token` blocks are read. A workspace stands where a deployment did: its inputs are variable values, and a token is bound when the workspace is opened. See [The deployment file](/docs/authoring/deployment-file/). |
 | Symbol libraries (`symbols` blocks and `symbols::` calls) | The expression written in place of the call. |
 | A `count` whose only unknown is an impure function (`timestamp()`, `uuid()`) | A known value, such as a variable. |
 
@@ -54,6 +55,10 @@ Turf actions and provider actions are in [Actions and overlays](/docs/authoring/
   of every plan; `tofu` and `terraform` ignore it.
 - **`open` keeps variable values for the workspace,** as an exported `TF_VAR_` serves a shell, while a
   plan command's own values hold for that run's rounds alone. The server writes nothing down.
+- **An identity token is Turf's own.** The engine is the issuer, and the token's subject names the
+  engine's project, the stack, the workspace and the operation. A trust policy written for the
+  subject of HashiCorp's hosted platform does not match it. See
+  [Identity tokens](/docs/concepts/identity-tokens/#where-it-differs-from-terraform-stacks).
 - **A validation decidable only at apply** fails after the round applied: the round is recorded as
   applied, and the run ends `failed`. See [Variables](/docs/authoring/variables/#validation).
 - **A forced replace can split across rounds.** A `replace` or `replace_triggered_by` replace of an
