@@ -1,17 +1,152 @@
 ---
-title: Workload identity
-description: Coming soon. The engine issues each round's providers a short-lived token naming the run, and your cloud trusts Turf's issuer through OIDC federation.
+title: Sign in with an identity token
+description: "Give a provider no stored key: declare an identity token, bind it to a variable when the workspace is opened, and let your cloud trust the engine's issuer."
 sidebar:
-  order: 8
+  order: 1.5
 ---
 
-import Since from '../../../components/Since.astro';
+import { Steps } from '@astrojs/starlight/components';
+import Conversation from '../../../components/Conversation.astro';
+import User from '../../../components/User.astro';
+import Agent from '../../../components/Agent.astro';
+import ToolResult from '../../../components/ToolResult.astro';
 
-<Since />
+A provider can sign in to your cloud with a token Turf™ mints for each plan and each apply. No
+access key sits in a file, in your agent's configuration or in the engine's environment. What the
+token says and why a cloud trusts it is in [Identity tokens](/docs/concepts/identity-tokens/). This
+page is the setup.
 
-Turf™-minted identity tokens for providers are coming soon. The engine issues each round's providers a short-lived
-token. Its claims name the run: the workspace's `lineage`, its `phase` (`plan` or `apply`), and the like. Your cloud trusts Turf's issuer through OIDC federation, in the manner of the
-workload identity tokens of HashiCorp's hosted platform.
+<Conversation>
+<User>Deploy the network configuration to production. Call the stack network.</User>
+<Agent calls={['init', 'open']}>
 
-No static key sits in `turf.env` or in a Secret. A cloud role can admit only an apply, or only one
-workspace. This is about identity that Turf mints, not the engine pod's own identity.
+The configuration declares one identity token, `aws`, and its provider reads it from
+`var.aws_identity_token`, so I bound the two. Before I plan, your AWS role has to trust what the
+engine will mint:
+
+- issuer `https://id.example.com`
+- audience `sts.amazonaws.com`
+- subject, for a plan: `project:default:stack:network:deployment:production:operation:plan`
+- subject, for an apply: `project:default:stack:network:deployment:production:operation:apply`
+
+Does the role's trust policy name these already?
+
+</Agent>
+<ToolResult tool="open">
+
+```text
+workspace_name: "production"   stack: "network"   workspace_id: "network.production"
+identity:
+  bindings: [ { variable: "aws_identity_token", token: "aws", audience: ["sts.amazonaws.com"] } ]
+  issuer: "https://id.example.com"
+  plan_subject:  "project:default:stack:network:deployment:production:operation:plan"
+  apply_subject: "project:default:stack:network:deployment:production:operation:apply"
+```
+
+</ToolResult>
+</Conversation>
+
+## What you need
+
+- **An engine that issues tokens.** The engine's operator gives it an issuer URL and a signing key,
+  and publishes two static files at that URL: see
+  [The engine as an issuer](/docs/cluster/credentials/#the-engine-as-an-issuer). An engine started
+  without them issues none, and your agent says so when it opens the workspace.
+- **A cloud that accepts OpenID Connect tokens** from an issuer you register, and a provider whose
+  block takes such a token as an argument.
+
+## Set it up
+
+<Steps>
+
+1. **Declare the token.** Put a deployment file beside the root module's `.tf` files. It names the
+   token and the audience your cloud expects.
+
+   ```hcl title="identity.tfdeploy.hcl"
+   identity_token "aws" {
+     audience = ["sts.amazonaws.com"]
+   }
+   ```
+
+   `sts.amazonaws.com` is the usual audience for AWS. For other clouds, see
+   [Audiences by cloud](/docs/authoring/deployment-file/#audiences-by-cloud). The file holds
+   `identity_token` blocks and nothing else.
+
+2. **Declare a variable to receive it,** marked ephemeral, and read it in the provider block.
+
+   ```hcl title="providers.tf"
+   variable "aws_identity_token" {
+     type      = string
+     ephemeral = true
+   }
+
+   provider "aws" {
+     region = var.region
+
+     assume_role_with_web_identity {
+       role_arn           = var.role_arn
+       web_identity_token = var.aws_identity_token
+     }
+   }
+   ```
+
+   An ephemeral variable's value is in no plan document and no state. Each provider names its own
+   argument for a token; this is the AWS provider's.
+
+3. **Name the stack and open the workspace.** Tell your agent the stack's name. It registers the
+   configuration under that name, sees the token the file declares, and binds it to the variable
+   when it opens the workspace. The calls it makes:
+
+   ```text
+   init({ path: "/work/network", stack: "network" })
+   open({
+     config_alias:    "network",
+     workspace_name:  "production",
+     identity_tokens: { aws_identity_token: "aws" }
+   })
+   ```
+
+   The agent gives the bound variable no value of its own. The engine supplies it.
+
+4. **Write the trust policy.** `open` reports the issuer, the audience and the two subjects. Register
+   the issuer with your cloud and let the role admit those subjects. For AWS, the
+   [walk-through](/docs/environment/workload-identity-aws/) has every command. This step is yours: no Turf tool
+   does it.
+
+5. **Run.** `up` plans with a token minted for the plan and applies with one minted for the apply.
+   `destroy`, `refresh` and `import` sign in the same way.
+
+</Steps>
+
+## What the agent keeps
+
+The binding lasts while the workspace is open, like the values given to `open`. Nothing is written
+down. After the workspace is closed, or the MCP server restarts, the agent opens it again with the
+same binding. `status` shows what is bound, with the issuer and the subjects, and never a token.
+
+## Plans and applies in the policy
+
+The two subjects differ only in their last part, `operation:plan` and `operation:apply`. A policy
+that names one admits only that operation. A run needs both: the same provider block signs in for the
+plan and then for the apply, so the role it names has to admit the two. Name both, or, where your
+cloud's policy language takes a pattern, use one in that part (`…:operation:*`). A role that admits
+only the plan subject suits a workspace that is planned and watched and never applied.
+
+Detection between runs reads with a plan token, so a workspace with
+[drift detection](/docs/using/drift/) on needs its plan subject admitted for as long as detection
+runs.
+
+## When it is refused
+
+| What you see | What it means |
+|---|---|
+| `identity_tokens binds … to identity token …, which configuration … does not declare` | The binding names a token the deployment file does not declare. The message lists the ones it does. |
+| `… which is not declared ephemeral` | The variable needs `ephemeral = true`. |
+| `… and var or var_file also sets it` | The bound variable was also given a value. Remove the value. |
+| `deployments (deployment) are not supported yet; a deployment file may declare identity_token blocks` | The deployment file holds more than `identity_token` blocks. |
+| `this engine issues no identity tokens` | The engine was started without an issuer. Its operator sets one. |
+| The provider reports that the cloud refused the token | The trust policy does not name what was minted, or the cloud cannot fetch the issuer's files. Compare the subject your agent reported with the policy. |
+
+The subject is recorded before the provider signs in, so the value to compare is always at hand: the
+console's [Providers tab](/docs/cli/console/#what-it-shows) shows it, after a plan the cloud refused
+too.

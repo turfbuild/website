@@ -107,7 +107,10 @@ in the cluster, which settles three things:
 
 <Aside type="caution">
 restate-server's ingress has no authentication of its own. The manifests in this chapter admit only
-the server and the console to it, so they give a laptop no way in.
+the server and the console to it, so they give a laptop no way in. To open one, put an authenticating
+proxy in front and point `TURF_RESTATE_URL` at it: the server sends the token in
+`TURF_RESTATE_AUTH_TOKEN` with every request, and the proxy decides which stacks it may act on. See
+[Who may act on a stack](/docs/security/engine-access/).
 </Aside>
 
 ## At a glance
@@ -117,4 +120,4 @@ the server and the console to it, so they give a laptop no way in.
 | An agent in the cluster | the Service, `turf-mcp-server.turf.svc:3000/mcp` | the bearer token, from a Secret |
 | Claude Code on a laptop | `localhost:3000/mcp`, through `kubectl port-forward` | the bearer token, in `--header` |
 | A CI job | the server's endpoint | the bearer token, from the CI system's secrets |
-| The Turf CLI | restate-server's ingress, `TURF_RESTATE_URL` | nothing: the ingress has no authentication |
+| The Turf CLI | restate-server's ingress, `TURF_RESTATE_URL` | nothing, since the ingress has no authentication; or `TURF_RESTATE_AUTH_TOKEN`, to a proxy in front of it |

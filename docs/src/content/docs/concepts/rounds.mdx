@@ -55,7 +55,7 @@ that accepts unknown configuration is configured at apply instead and may plan m
 | Reason | What happened |
 |---|---|
 | `instance_count_unknown` | A `count` or `for_each` reads something not yet applied. |
-| `provider_config_unknown` | The provider's block reads something not yet applied. |
+| `provider_config_unknown` | The provider's block reads something not yet applied, or the key that picks one instance of a `for_each` provider block does. |
 | `resource_config_unknown` | The provider deferred the resource itself (a custom resource ahead of its CRD), or an `import` block aimed at it has an unknown id or key. |
 | `absent_prereq` | It depends on something deferred, through a value, `depends_on`, its module or an action. |
 | `action_deferred` | An action it triggers is deferred, so the resource waits with it. |

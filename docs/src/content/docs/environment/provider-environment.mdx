@@ -10,6 +10,9 @@ gcloud's application-default credentials and the `az` login are read as anywhere
 provider that needs an environment variable of yours, such as `AWS_PROFILE`, `KUBECONFIG` or
 `GOOGLE_APPLICATION_CREDENTIALS`.
 
+Where your cloud accepts OpenID Connect tokens, a provider needs no variable and no stored key at
+all: see [Sign in with an identity token](/docs/environment/workload-identity/) first.
+
 Put the variable in the `env` block of your agent's entry for Turf™, and name it in
 `TURF_PROVIDER_ENV`:
 

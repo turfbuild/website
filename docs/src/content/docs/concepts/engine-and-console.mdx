@@ -52,6 +52,12 @@ at.
 
 <Still id="round" src="stills/aicr-round2-certify-action.png" alt="A round's page in the Turf console: the plan, the approval point, and the apply paused at a turf action" caption="A round's page: the plan, who approved it, and the apply paused at a turf action." />
 
+**Where to start.** The console's home page lists the workspaces this browser has opened, grouped by
+[stack](/docs/using/workspaces/#how-it-works), the most recent stack first, each with where its last run
+stands. It is that browser's own list, and a stack may have workspaces it has not opened. Type
+`network.production` to open one by its stack and name; a workspace of no stack opens by its state's
+lineage.
+
 **What it shows.** A workspace opens on its runs, newest first, each opened into its rounds: what each
 round is doing or how it ended, the plan's size, its approval point and who gave it, how long it took.
 A round's page tells its story from the engine's own stamps: the plan gate while it is open, the plan
@@ -64,6 +70,7 @@ turf action the apply is asking, and how the round ended the run.
 | Timeline | Every resource's lane as the apply runs, live. |
 | State | What the workspace holds: its outputs and every address, each opening to its committed record. |
 | Drift | The workspace between runs: open [drift notices](/docs/concepts/drift/), how much is swept or uncovered, and whether the sweep keeps to its cycle. |
+| Providers | How each provider signs in, whether a read between runs can do the same, and the issuer, audience and subjects of each [identity token](/docs/concepts/identity-tokens/). |
 | Round | One round's story: plan gate, plan, approval, apply, end. |
 | Plan | The round's plan, counted by action. |
 | Graph | The round's configuration graph. |

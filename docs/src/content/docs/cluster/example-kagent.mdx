@@ -231,7 +231,9 @@ claude mcp add --transport http kagent http://localhost:8083/mcp               #
   `mcp-server.yaml`, and `backend_config.namespace` in the agent's prompt.
 - **The engine's AWS key is the demo's**: a long-lived key for Lambda functions and IAM roles named
   `turf-kagent-*`. Widen the policy in `setup/aws` to what your configurations declare. Where the
-  cluster has a cloud identity, give the engine's ServiceAccount a role instead of a key.
+  cluster has a cloud identity, give the engine's ServiceAccount a role instead of a key. Or keep no
+  credential on the engine and let the provider sign in with a token the engine mints for each plan
+  and each apply: [Identity tokens](/docs/concepts/identity-tokens/).
 - **Scale from zero has a cost.** Each new engine pod fetches the configuration package and installs
   providers and modules the first time a step lands on it.
 - **Versions.** kagent 1.0.0, Knative Serving 1.24.0 with Kourier, the Restate operator 3.2.0,

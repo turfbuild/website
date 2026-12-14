@@ -1,0 +1,65 @@
+---
+// An identity token's path: the engine mints and signs one for each plan and each apply, the
+// provider reads it from an ephemeral variable and presents it, and the cloud checks it against a
+// role's trust policy with the key set it fetches from the issuer URL, which the engine's operator
+// publishes. Tokens only (docs.css, "figures"); markers are local to this svg.
+interface Props { caption?: string }
+const { caption } = Astro.props;
+---
+
+<figure class="docfig">
+  <svg class="fig" viewBox="0 0 672 226" role="img" aria-label="Three parties in a row. The engine, turf-engine, mints a token for each plan and each apply and signs it with its issuer key. The provider reads the token from an ephemeral variable and presents it to the cloud. Your cloud checks the token's issuer, audience and subject against the role's trust policy, and gives the provider a short session. The subject reads project, stack, deployment and operation, the operation being plan or apply. Below them is the issuer URL: the discovery document and the key set, published by the engine's operator. The cloud fetches the key set from there, never from the engine.">
+    <defs>
+      <marker id="it-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="f-stroke"/></marker>
+    </defs>
+
+    <!-- the engine -->
+    <rect x="0.5" y="0.5" width="200" height="104" rx="8" class="f-okbg s-ok" stroke-width="1.2"/>
+    <text x="14" y="22" class="t-name">engine</text>
+    <text x="60" y="22" class="t-mono">turf-engine</text>
+    <text x="14" y="43" class="t-cap">MINTS</text>
+    <g class="t-mono f-ink">
+      <text x="14" y="58">a token for each plan</text>
+      <text x="14" y="70">and each apply, signed</text>
+      <text x="14" y="82">with its issuer key</text>
+    </g>
+    <line x1="201" y1="52.5" x2="232" y2="52.5" class="s-stroke" stroke-width="1.4" marker-end="url(#it-ink)"/>
+
+    <!-- the provider -->
+    <rect x="235.5" y="0.5" width="200" height="104" rx="8" class="f-panel s-hair"/>
+    <text x="249" y="22" class="t-name">provider</text>
+    <text x="249" y="43" class="t-cap">PRESENTS</text>
+    <g class="t-mono f-ink">
+      <text x="249" y="58">reads the token from an</text>
+      <text x="249" y="70">ephemeral variable and</text>
+      <text x="249" y="82">hands it to the cloud</text>
+    </g>
+    <line x1="436" y1="52.5" x2="467" y2="52.5" class="s-stroke" stroke-width="1.4" marker-end="url(#it-ink)"/>
+
+    <!-- the cloud -->
+    <rect x="470.5" y="0.5" width="201" height="104" rx="8" class="f-panel s-hair"/>
+    <text x="484" y="22" class="t-name">your cloud</text>
+    <text x="484" y="43" class="t-cap">CHECKS</text>
+    <g class="t-mono f-ink">
+      <text x="484" y="58">iss, aud and sub against</text>
+      <text x="484" y="70">the role's trust policy;</text>
+      <text x="484" y="82">gives a short session</text>
+    </g>
+
+    <!-- the subject -->
+    <text x="14" y="134" class="t-cap">SUB</text>
+    <text x="48" y="134" class="t-mono f-ink">project:&lt;project&gt;:stack:&lt;stack&gt;:deployment:&lt;workspace&gt;:operation:&lt;plan|apply&gt;</text>
+
+    <!-- the issuer URL -->
+    <line x1="640.5" y1="105" x2="640.5" y2="166" class="s-stroke" stroke-width="1.4" marker-end="url(#it-ink)"/>
+    <text x="632" y="158" class="t-mono" text-anchor="end">fetches the key set</text>
+    <rect x="0.5" y="168.5" width="671" height="57" rx="8" class="f-panel s-hair"/>
+    <text x="14" y="190" class="t-name">issuer URL</text>
+    <text x="96" y="190" class="t-mono">https, a bucket is enough</text>
+    <g class="t-mono f-ink">
+      <text x="14" y="208">the discovery document and the key set, published by the engine's operator;</text>
+      <text x="14" y="219">the engine serves neither</text>
+    </g>
+  </svg>
+  {caption && <figcaption class="figcap" set:html={caption} />}
+</figure>

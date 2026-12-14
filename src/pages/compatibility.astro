@@ -9,7 +9,7 @@ import Layout from '../layouts/Layout.astro';
 // ephemeralasnull() root output, and the 2026-10-28 provider-defined functions entry), the rc.1
 // acceptance pass, and Restate's own docs for the engine rows. Baselines re-grounded 2026-10-18:
 // Terraform 1.16.x and OpenTofu 1.13.x. Turf column moved to 1.1 on 2026-10-26, to 1.2 for its
-// release, to 1.3 for its, to 1.5 on 2026-11-16, to 1.6 on 2026-11-29. See "Content provenance"
+// release, to 1.3 for its, to 1.5 on 2026-11-16, to 1.6 on 2026-11-29, to 1.7 for its release. See "Content provenance"
 // in CLAUDE.md.
 // Continuous drift detection (2026-11-15): one strengths row and two workflow rows (the scoped
 // refresh, drift checks between plans). Sources: turf-engine's continuous-drift design as built,
@@ -24,9 +24,25 @@ import Layout from '../layouts/Layout.astro';
 // turf-engine's engine/tier2.go (the symbol-library refusal) and the fork's OCI install
 // tests. Terraform's marks on those rows are from its public docs (the function index, the CLI
 // configuration's provider_installation, module sources, the terraform block reference).
+// terraform_data's store block (2026-12-05, with Turf 1.7): the row added as ⛔ that day goes to ✅.
+// Sources: turf-engine's store change and Terraform 1.16's terraform_data page; the column moves to
+// 1.7 with the release.
+// required_version (2026-12-05, with Turf 1.7): the row goes to ✅. A .tf file's constraint is checked
+// against Terraform 1.16, the baseline this page scores against; a .tofu file's, and a language
+// block's compatible_with, against the embedded OpenTofu 1.13.10. Sources: the engine's
+// version-constraint change for 1.7, OpenTofu's checkVersionRequirements (required_version is read
+// in .tofu files only), and Terraform's terraform block reference. The Turf column's version moves
+// to 1.7 with the release.
 // A configuration by reference (2026-11-30): one workflow row, init -from-module. Sources:
 // OpenTofu's init docs (-from-module, and the module package an oci:// source names), Terraform's
 // init docs (the flag, with no oci:// source), and turf-engine's --config-sources help text.
+// Provider for_each (2026-12-04, with Turf 1.7): the row goes to ✅ and the provider row drops its
+// refusal. Sources: OpenTofu's provider configuration docs (for_each on a provider block),
+// Terraform's provider block reference (no for_each), and the engine's design for provider
+// instances. The Turf column's version moves to 1.7 with the release.
+// Identity tokens (2026-12-12, with Turf 1.7): identity_token leaves the deployment-config row for
+// one of its own, at ✅. Sources: the engine's deployment-file reader (identity_token and audience,
+// every other block refused by name) and the docs' deployment file page. No cloud is named as tested.
 // Gaps against Terraform 1.16 (2026-12-05): three rows for constructs inside the Terraform 1.16
 // language that Turf, on OpenTofu 1.13.10, does not take: an import block in a child module, type
 // on an output, and terraform_data's store block. A construct of the Terraform baseline that Turf
@@ -38,11 +54,11 @@ import Layout from '../layouts/Layout.astro';
 // refusal). The import row's own note drops its parenthesis about 1.16, which the new row carries.
 const title = 'Turf — Terraform and OpenTofu compatibility, and beyond';
 const description =
-  'Turf 1.6 against Terraform 1.16 and OpenTofu 1.13: durable runs, continuous drift detection, actions, multi-round convergence, and an honest matrix.';
+  'Turf 1.7 against Terraform 1.16 and OpenTofu 1.13: durable runs, continuous drift detection, actions, multi-round convergence, and an honest matrix.';
 ---
 <Layout title={title} description={description}>
   <section class="subhero"><div class="wrap">
-    <p class="eyebrow"><span class="dot"></span> Compatibility · Terraform 1.16 · OpenTofu 1.13 · Turf 1.6</p>
+    <p class="eyebrow"><span class="dot"></span> Compatibility · Terraform 1.16 · OpenTofu 1.13 · Turf 1.7</p>
     <h1>Terraform-compatible. And ahead of it.</h1>
     <p class="lede">Turf™ runs the Terraform® language on the OpenTofu® framework — the whole expression
     language, the function library, registry modules and the provider ecosystem, unchanged. Under it is
@@ -56,7 +72,7 @@ const description =
 
     <div class="matrix-wrap"><table class="matrix">
       <caption>Beyond Terraform and OpenTofu</caption>
-      <thead><tr><th>Capability</th><th class="c">Terraform 1.16</th><th class="c">OpenTofu 1.13</th><th class="c">Turf 1.6</th><th>Notes</th></tr></thead>
+      <thead><tr><th>Capability</th><th class="c">Terraform 1.16</th><th class="c">OpenTofu 1.13</th><th class="c">Turf 1.7</th><th>Notes</th></tr></thead>
       <tbody>
         <tr><th>Resumable plan and apply</th><td class="c s-no">➖</td><td class="c s-no">➖</td><td class="c s-yes">✅</td><td class="note-cell">Every step of a run is journaled as it happens. Kill the laptop, restart the pod, drop the client: the run resumes at the step it was on, with nothing re-planned. A plan waiting for approval holds no process. Terraform and OpenTofu lose a killed apply: partial state, and a plan to make again. <a href="/engine/#engine">The engine →</a> <span class="pill ok">ahead</span></td></tr>
         <tr><th>Provider calls that scale out</th><td class="c s-part">◑</td><td class="c s-part">◑</td><td class="c s-yes">✅</td><td class="note-cell">Refresh, plan and apply fan out per resource until the cloud API, not the tool, is the ceiling. State is kept per resource inside the engine, and the statefile your backend holds is written from it as the run goes, so no provider call waits on one file. On a laptop, or in the cluster as several replicas behind one address, where a run’s steps land on any of them. Terraform and OpenTofu run one process with a <code>-parallelism</code> knob. <span class="pill ok">ahead</span></td></tr>
@@ -91,10 +107,10 @@ const description =
     <!-- 2.1 Top-level blocks -->
     <div class="matrix-wrap"><table class="matrix">
       <caption>Top-level blocks</caption>
-      <thead><tr><th>Construct</th><th class="c">Terraform 1.16</th><th class="c">OpenTofu 1.13</th><th class="c">Turf 1.6</th><th>Notes</th></tr></thead>
+      <thead><tr><th>Construct</th><th class="c">Terraform 1.16</th><th class="c">OpenTofu 1.13</th><th class="c">Turf 1.7</th><th>Notes</th></tr></thead>
       <tbody>
         <tr><th><code>resource</code></th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell">Managed resources at every module depth, with <code>count</code> and <code>for_each</code>.</td></tr>
-        <tr><th><code>terraform_data</code> <code>store</code> block</th><td class="c s-yes">✅</td><td class="c s-no">➖</td><td class="c s-no">⛔</td><td class="note-cell">Refused as an unsupported block type: Turf’s built-in <code>terraform_data</code> is OpenTofu’s, which has no <code>store</code> block for ephemeral and sensitive values. <code>input</code>, <code>output</code> and <code>triggers_replace</code> work as before. (Terraform 1.16.)</td></tr>
+        <tr><th><code>terraform_data</code> <code>store</code> block</th><td class="c s-yes">✅</td><td class="c s-no">➖</td><td class="c s-yes">✅</td><td class="note-cell">As Terraform 1.16 has it: the write-only <code>input</code> takes an ephemeral or sensitive value and keeps a copy in <code>output</code>, or in <code>sensitive_output</code> when <code>sensitive</code> is set. The copy is retaken when <code>version</code> changes, or, with no <code>version</code>, when <code>input</code> does; <code>replace</code> replaces the object when it is. A configuration that does not use the block writes a state OpenTofu reads.</td></tr>
         <tr><th><code>data</code></th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell">Read once per plan, in dependency order. A read whose query is unknown, or whose <code>depends_on</code> target has a pending change, moves to the apply, as in Terraform. The value the plan read is the value the apply commits, so what you approved is what is stored.</td></tr>
         <tr><th><code>module</code></th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell">Registry, git, OCI and local sources, installed by <code>init</code> and locked. A call is held to the child’s declarations before the walk: a missing required input and an undeclared argument are refused together, so a typo appears beside the input it failed to set. A local source may sit outside the configuration directory, so sibling roots can share their modules: every relative path resolves from the configuration directory, as after <code>tofu -chdir</code>. With more than one engine replica, a module source not pinned to one revision (a git <code>ref</code>, an exact registry version, an OCI digest) that two replicas fetch differently fails the round and names the module, until it is pinned.</td></tr>
         <tr><th><code>variable</code></th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell">The full ladder: declaration defaults, then <code>TF_VAR_</code>, then <code>terraform.tfvars</code> and <code>*.auto.tfvars(.json)</code>, then <code>var_file</code> in the order listed, then <code>var</code>. Types convert, <code>nullable</code> applies, and <code>validation</code> blocks run at plan; a rule decidable only after an apply is decided then. Values ride the convergence and are never stored.</td></tr>
@@ -103,7 +119,7 @@ const description =
         <tr><th><code>locals</code></th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell">Fully honored.</td></tr>
         <tr><th><code>provider</code></th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell">The configuration is the only source of provider configuration: each <code>provider</code> block is evaluated at every plan, in dependency order, against state and the plan so far. A block reading a value not yet applied configures the provider next round. Root module only: a provider block in a child module is refused (the legacy shape; the module declares <code>configuration_aliases</code> and the call passes <code>providers</code>).</td></tr>
         <tr><th><code>terraform &#123;&#125;</code> settings</th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell"><code>required_providers</code> constraints are enforced and <code>.terraform.lock.hcl</code> is honored, checksums verified; a lock change makes a paused plan stale.</td></tr>
-        <tr><th><code>terraform.required_version</code></th><td class="c s-yes">✅</td><td class="c s-no">⚠️</td><td class="c s-no">⚠️➖</td><td class="note-cell">Parsed, not enforced. Coming soon. (OpenTofu checks it in <code>.tofu</code> files only.)</td></tr>
+        <tr><th><code>terraform.required_version</code></th><td class="c s-yes">✅</td><td class="c s-no">⚠️</td><td class="c s-yes">✅</td><td class="note-cell">A <code>.tf</code> file is written for Terraform, so Turf checks its <code>required_version</code> against Terraform 1.16, the version it is compatible with; a <code>.tofu</code> file is written for OpenTofu, so Turf checks it against OpenTofu 1.13, exactly as <code>tofu</code> does. Every module is checked, root and children, and a constraint the version does not meet is refused, as Terraform refuses it. A <code>language</code> block’s <code>compatible_with &#123; opentofu = "…" &#125;</code> is checked against OpenTofu 1.13 in any file. (OpenTofu checks <code>required_version</code> in <code>.tofu</code> files only.) <a href="/docs/authoring/differences-from-terraform/#version-constraints">Version constraints →</a></td></tr>
         <tr><th><code>backend</code></th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell">The declared <code>backend</code> block is what a workspace opens; <code>backend_config</code> supplies only what the block leaves out, per key — the <code>tofu init -backend-config</code> pattern — and <code>reconfigure</code> moves a store deliberately. The <code>remote</code> backend works for state storage and locking, with the workspace’s execution mode set to local. Encryption: see above.</td></tr>
         <tr><th><code>cloud</code> block</th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-no">⛔</td><td class="note-cell">Refused. Use <code>backend "remote"</code> against a workspace whose execution mode is local.</td></tr>
         <tr><th><code>provisioner</code> / <code>connection</code></th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-no">⛔</td><td class="note-cell">Refused by name, inside <code>removed</code> blocks too: there is no provisioner runtime, so nothing runs silently. Use a provider action bound to the event, or a turf action.</td></tr>
@@ -126,7 +142,7 @@ const description =
     <!-- 2.2 Meta-arguments -->
     <div class="matrix-wrap"><table class="matrix">
       <caption>Meta-arguments</caption>
-      <thead><tr><th>Meta-argument</th><th class="c">Terraform 1.16</th><th class="c">OpenTofu 1.13</th><th class="c">Turf 1.6</th><th>Notes</th></tr></thead>
+      <thead><tr><th>Meta-argument</th><th class="c">Terraform 1.16</th><th class="c">OpenTofu 1.13</th><th class="c">Turf 1.7</th><th>Notes</th></tr></thead>
       <tbody>
         <tr><th><code>count</code></th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell">Resources, data sources and module calls. An unknown count defers the instances to a later round instead of failing, and adding or removing <code>count</code> on an existing object relocates it without a <code>moved</code> block.</td></tr>
         <tr><th><code>for_each</code></th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell">Same as <code>count</code>. Cardinality is the OpenTofu evaluation: <code>toset([])</code> is zero instances, a map with unknown values still enumerates, and a set with an unknown element defers.</td></tr>
@@ -138,7 +154,7 @@ const description =
         <tr><th><code>lifecycle.replace_triggered_by</code></th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell">A whole-resource reference fires on anything that leaves a different object behind, an attribute reference on a value that moves. It is also how a replaced host takes its contents with it: the contents’ delete runs this round through the old host, and their create defers to the next round against the new one.</td></tr>
         <tr><th><code>lifecycle.precondition</code> / <code>postcondition</code></th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell">On resources and data sources. Refused on ephemeral resources and on outputs.</td></tr>
         <tr><th><code>lifecycle.action_trigger</code></th><td class="c s-yes">✅</td><td class="c s-no">➖</td><td class="c s-yes">✅</td><td class="note-cell">Six events, <code>on_failure</code> halt, continue or taint (taint on <code>after_create</code> only, as in Terraform), a plan-time <code>condition</code>, and keyed entries per instance. Declarable in the resource, or as a top-level trigger in an overlay. <span class="pill ok">ahead of OpenTofu</span></td></tr>
-        <tr><th><code>provider</code> / <code>providers = &#123;&#125;</code></th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell">Resource <code>provider =</code> and module <code>providers = &#123;&#125;</code>, validated against <code>configuration_aliases</code>; a child module may use different local names than its caller. Provider instance keys are refused.</td></tr>
+        <tr><th><code>provider</code> / <code>providers = &#123;&#125;</code></th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell">Resource <code>provider =</code> and module <code>providers = &#123;&#125;</code>, validated against <code>configuration_aliases</code>; a child module may use different local names than its caller.</td></tr>
         <tr><th><code>timeouts &#123;&#125;</code></th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell">Decoded against the provider’s schema and sent with the request, as any nested block is; the provider enforces its own deadlines.</td></tr>
       </tbody>
     </table></div>
@@ -146,7 +162,7 @@ const description =
     <!-- 2.3 Expressions & functions -->
     <div class="matrix-wrap"><table class="matrix">
       <caption>Expressions &amp; functions</caption>
-      <thead><tr><th>Feature</th><th class="c">Terraform 1.16</th><th class="c">OpenTofu 1.13</th><th class="c">Turf 1.6</th><th>Notes</th></tr></thead>
+      <thead><tr><th>Feature</th><th class="c">Terraform 1.16</th><th class="c">OpenTofu 1.13</th><th class="c">Turf 1.7</th><th>Notes</th></tr></thead>
       <tbody>
         <tr><th>for-expressions, conditionals, splat, <code>dynamic</code> blocks, string templates, full builtin function library</th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell">The whole expression language and builtin function library, inherited from the OpenTofu framework — no function allow or deny list.</td></tr>
         <tr><th>provider-defined functions (<code>provider::…</code>)</th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell">A provider’s own functions, such as <code>provider::kubernetes::manifest_decode</code> or <code>provider::time::rfc3339_parse</code>, and the built-in <code>terraform</code> provider’s <code>encode_tfvars</code>, <code>decode_tfvars</code> and <code>encode_expr</code>, anywhere an expression is evaluated. A module calls the providers its own <code>required_providers</code> declares, and the apply calls the version the plan resolved. Each call goes to the provider unconfigured, as Terraform makes it; OpenTofu calls the configured provider, so a function a provider registers only once configured is not found here.</td></tr>
@@ -160,7 +176,7 @@ const description =
     <!-- 2.4 Plan / apply options & workflow -->
     <div class="matrix-wrap"><table class="matrix">
       <caption>Plan / apply options &amp; workflow</caption>
-      <thead><tr><th>Feature</th><th class="c">Terraform 1.16</th><th class="c">OpenTofu 1.13</th><th class="c">Turf 1.6</th><th>Notes</th></tr></thead>
+      <thead><tr><th>Feature</th><th class="c">Terraform 1.16</th><th class="c">OpenTofu 1.13</th><th class="c">Turf 1.7</th><th>Notes</th></tr></thead>
       <tbody>
         <tr><th><code>-target</code></th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-no">⛔</td><td class="note-cell">Not offered: every plan is the whole configuration, so no partial apply hides a dependency. To leave something out of a run, the configuration stops declaring it.</td></tr>
         <tr><th><code>-exclude</code></th><td class="c s-no">➖</td><td class="c s-yes">✅</td><td class="c s-no">⛔</td><td class="note-cell">Same as <code>-target</code>. (A flag only in OpenTofu; Terraform has no <code>-exclude</code>.)</td></tr>
@@ -177,7 +193,7 @@ const description =
         <tr><th><code>-invoke</code></th><td class="c s-yes">✅</td><td class="c s-no">➖</td><td class="c s-yes">✅</td><td class="note-cell"><code>invoke</code> runs one action now: one the configuration declares, or an ad-hoc action laid over it in memory. <span class="pill ok">ahead of OpenTofu</span></td></tr>
         <tr><th><code>taint</code> / <code>untaint</code></th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell">Immediate state edits; the next <code>up</code> replaces the instance.</td></tr>
         <tr><th>saved planfile round-trip</th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell">A run with <code>plan_only</code> ends <code>planned</code>, and the engine keeps its plan as a planfile for 24 hours; <code>apply</code> with the planfile and its digest applies it later, from another server with its own credentials if you like. The apply checks the state, the configuration and the digest have not moved since the plan. The planfile lives in the engine, not in a <code>.tfplan</code> file on disk. Every plan is the OpenTofu json-format plan, served as a resource and consumable by OPA, Checkov and terraform-docs as it is.</td></tr>
-        <tr><th>provider <code>for_each</code> (multi-instance providers)</th><td class="c s-no">➖</td><td class="c s-yes">✅</td><td class="c s-no">⛔</td><td class="note-cell">Refused: one aliased <code>provider</code> block per instance. Coming soon. (Only in OpenTofu; Terraform has no provider <code>for_each</code>.)</td></tr>
+        <tr><th>provider <code>for_each</code> (multi-instance providers)</th><td class="c s-no">➖</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell">One aliased <code>provider</code> block with <code>for_each</code> makes an instance per element: a cluster, an account, a region. Each is configured with its own <code>each.key</code> and <code>each.value</code>, and a key picks one, as in <code>kubernetes.cluster[each.key]</code>, on a resource or data source, a module call’s <code>providers</code> entry, a root action or an ephemeral resource. An instance whose configuration is not known yet defers its own resources to a later round while the others plan and apply; a key not known at plan defers too, where OpenTofu fails the plan. State keeps the key in the OpenTofu format, so a statefile moves between OpenTofu and Turf in both directions. (Only in OpenTofu; Terraform has no provider <code>for_each</code>.) <a href="/docs/authoring/providers/#several-instances-from-one-block">Provider <code>for_each</code> →</a></td></tr>
         <tr><th>state / plan encryption</th><td class="c s-no">➖</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell">See <em>Where Turf is ahead</em>. (A feature only in OpenTofu.)</td></tr>
         <tr><th>early variable evaluation</th><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell"><code>var</code> in a module <code>source</code> or a <code>backend</code> body resolves from the real root variable values, as <code>tofu init</code> resolves them; a missing value is a diagnostic naming the variable. (Terraform since 1.15.)</td></tr>
         <tr><th>OCI registries for providers and modules</th><td class="c s-no">➖</td><td class="c s-yes">✅</td><td class="c s-yes">✅</td><td class="note-cell">Providers install from an OCI registry through an <code>oci_mirror</code> block in the OpenTofu CLI configuration; modules from an <code>oci://</code> source, or a registry module whose package lives in one. Credentials come from the CLI configuration’s <code>oci_credentials</code> blocks, Docker-style config files and Docker credential helpers; <code>TF_TOKEN_&lt;host&gt;</code> and <code>turf login</code> tokens do not apply. Each repository authenticates with its own token, so a registry that issues only repository-scoped tokens works. Pin an <code>oci://</code> module by digest: a tag can move. (Only in OpenTofu; Terraform has neither.) <a href="/docs/environment/registries-and-mirrors/#oci-registries">OCI registries →</a></td></tr>
@@ -190,11 +206,12 @@ const description =
     <!-- 2.5 HCL Stacks -->
     <div class="matrix-wrap"><table class="matrix">
       <caption>HCL Stacks (components &amp; deployments)</caption>
-      <thead><tr><th>Construct / capability</th><th class="c">Terraform 1.16</th><th class="c">OpenTofu 1.13</th><th class="c">Turf 1.6</th><th>Notes</th></tr></thead>
+      <thead><tr><th>Construct / capability</th><th class="c">Terraform 1.16</th><th class="c">OpenTofu 1.13</th><th class="c">Turf 1.7</th><th>Notes</th></tr></thead>
       <tbody>
         <tr><th>Component config — <code>.tfcomponent.hcl</code>: <code>component</code> (wraps a module) plus stack-level <code>variable</code> / <code>output</code> / <code>provider</code> / <code>removed</code></th><td class="c s-yes">✅</td><td class="c s-no">➖</td><td class="c s-no">➖</td><td class="note-cell">Not parsed — Turf has no <code>component</code> block. Stacks is only in Terraform; OpenTofu has none of it. Turf’s multi-environment story is below.</td></tr>
-        <tr><th>Deployment config — <code>.tfdeploy.hcl</code>: <code>deployment</code>, <code>orchestrate</code>, <code>identity_token</code>, <code>publish_output</code> / <code>upstream_input</code>, <code>store</code></th><td class="c s-yes">✅</td><td class="c s-no">➖</td><td class="c s-no">➖</td><td class="note-cell">Not parsed — no <code>deployment</code> / <code>orchestrate</code> blocks. Only in Terraform.</td></tr>
-        <tr><th>Capability: multi-environment, multi-round deployment</th><td class="c s-yes">✅</td><td class="c s-no">➖</td><td class="c s-part">◑</td><td class="note-cell">A different model, not the Stacks language: one configuration, a workspace per environment (<code>workspace_name</code> selects the state slot, a <code>var_file</code> carries the environment’s values), promoted by bumping one variable and planning each environment in turn, with an overlay that adds a production-only approval step. Honest caveat: not a single object that rolls out across deployments as a unit, and no <code>orchestrate</code>, <code>identity_token</code> or cross-stack wiring. <a href="https://github.com/turfbuild/turf-examples/tree/main/terraform/language/environments">The example →</a></td></tr>
+        <tr><th>Identity tokens — <code>.tfdeploy.hcl</code>: <code>identity_token</code></th><td class="c s-yes">✅</td><td class="c s-no">➖</td><td class="c s-yes">✅</td><td class="note-cell">The block and its <code>audience</code>, as Stacks defines them. Your own engine is the issuer: it mints a short-lived token for each plan and each apply, and a provider signs in with it in place of a stored key. The subject is Turf’s own form, so a trust policy names Turf’s issuer and subject, and the token reaches a provider through an ephemeral variable bound when the workspace is opened, not through a <code>deployment</code> block. <a href="/docs/concepts/identity-tokens/">Identity tokens →</a></td></tr>
+        <tr><th>Deployment config — <code>.tfdeploy.hcl</code>: <code>deployment</code>, <code>orchestrate</code>, <code>publish_output</code> / <code>upstream_input</code>, <code>store</code></th><td class="c s-yes">✅</td><td class="c s-no">➖</td><td class="c s-no">➖</td><td class="note-cell">Refused by name, at <code>init</code> and at the plan: a deployment file in Turf holds <code>identity_token</code> blocks and nothing else. Only in Terraform. <a href="/docs/authoring/deployment-file/">The deployment file →</a></td></tr>
+        <tr><th>Capability: multi-environment, multi-round deployment</th><td class="c s-yes">✅</td><td class="c s-no">➖</td><td class="c s-part">◑</td><td class="note-cell">A different model, not the Stacks language: one configuration, a workspace per environment (<code>workspace_name</code> selects the state slot, a <code>var_file</code> carries the environment’s values), promoted by bumping one variable and planning each environment in turn, with an overlay that adds a production-only approval step. Honest caveat: not a single object that rolls out across deployments as a unit, and no <code>orchestrate</code> or cross-stack wiring. <a href="https://github.com/turfbuild/turf-examples/tree/main/terraform/language/environments">The example →</a></td></tr>
       </tbody>
     </table></div>
   </div></section>

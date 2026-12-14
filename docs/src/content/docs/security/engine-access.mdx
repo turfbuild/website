@@ -1,0 +1,126 @@
+---
+title: Who may act on a stack
+description: "Put an authenticating proxy in front of a shared Turf engine, admit each caller to its own stacks by one path rule, and know what the rule does not cover."
+sidebar:
+  order: 4
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+A Turf™ engine does the work it is asked to do. Its ingress, the address `TURF_RESTATE_URL` names,
+checks no credential, so whoever reaches it can plan and apply on any workspace, with whatever the
+engine's providers may do. Who may reach it is decided in front of it, in one of two ways:
+
+- **By the network.** One team, one server: admit the MCP server's pods and nothing else. The
+  [minimal manifests](/docs/cluster/manifests/) do this with a NetworkPolicy, and most installations
+  need no more.
+- **By a proxy.** Several teams, each with its own server, share one engine: put an authenticating
+  proxy in front of the ingress and admit each caller to its own stacks.
+
+This page is about the second. It matters most where providers sign in with an
+[identity token](/docs/concepts/identity-tokens/), because the token's subject names the stack the
+caller asked for. The proxy is what makes that name worth trusting.
+
+## Two things a proxy can read
+
+**The stack is in the path.** Every call the MCP server makes for a workspace carries the workspace's
+id. For a stack your agent [named at `init`](/docs/using/workspaces/#how-it-works), the id is
+`<stack>.<workspace name>`:
+
+```text
+/restate/scope/network.production/call/…
+```
+
+So one rule on the path prefix `/restate/scope/network.` covers every workspace of the stack
+`network` and no other stack. Keep the dot: it ends the name, so the rule for `network` does not
+admit `network-test`. The engine refuses a call whose contents name another workspace than its
+path does, and the token it mints takes its stack and workspace from that path.
+
+**The caller is in a header.** Give the MCP server a token and it sends it with every request:
+
+```text
+Authorization: Bearer <token>
+```
+
+| Setting on the MCP server | What it is |
+|---|---|
+| `TURF_RESTATE_URL` | The proxy's address. |
+| `TURF_RESTATE_AUTH_TOKEN` | The token, in the environment only: a flag would show it in the process list. |
+| `--restate-auth-token-file`, `TURF_RESTATE_AUTH_TOKEN_FILE` | A file that holds the token, in place of the variable. It is read once, at start. |
+
+The server never sends the token to a local engine. It is not the token clients show the server:
+that one is `TURF_MCP_AUTH_TOKEN`, on the server's own endpoint.
+
+## The rules
+
+For each caller's token, admit:
+
+| Path | For | Admit to |
+|---|---|---|
+| `/restate/scope/<stack>.` (prefix) | everything done on that stack's workspaces | the callers of that stack |
+| `/turf.Engine/Info` | the check the server makes of the engine when it starts | every caller |
+| `/restate/invocation/` (prefix) | following a run to its end, by an id only its caller was given | every caller |
+| `/turf.DriftSources/sources/List` | the `drift_sources` tool | callers that bind drift sources |
+
+Refuse the rest. The register of [drift sources](/docs/cluster/drift-sources/) is changed through the
+same service (`…/Register`, `…/Remove`), and a watcher posts under its source's name
+(`/restate/scope/<source>/…`), which a stack's prefix never matches: give each its own route.
+
+<Aside type="caution" title="Try the rules on your own proxy">
+These paths are the ones the server calls, and a proxy that checks the token and the stack's prefix
+is part of how Turf is tested. No particular proxy product is. Check how yours normalizes and
+decodes a path before it matches, and try a stack the token may not act on before you rely on it.
+</Aside>
+
+As one worked rule, in nginx. It is an illustration and has not been run:
+
+```nginx title="one caller, one stack"
+# $caller is set from the bearer token,
+# with a map or an auth_request of yours.
+location ^~ /restate/scope/network. {
+  if ($caller != "network-team") { return 403; }
+  proxy_pass http://restate:8080;
+}
+
+location = /turf.Engine/Info {
+  if ($caller = "") { return 401; }
+  proxy_pass http://restate:8080;
+}
+
+location ^~ /restate/invocation/ {
+  if ($caller = "") { return 401; }
+  proxy_pass http://restate:8080;
+}
+
+location / { return 403; }
+```
+
+Some calls wait for a run to move, so give the proxy a read timeout of several minutes.
+
+## What the rule does not cover
+
+- **A stack with no name.** Its id is its state's lineage, a UUID nobody knows before the first run.
+  No rule can name it ahead of time, so behind a proxy every configuration needs a stack name.
+- **Taking a name later.** A workspace that ran without a name and then takes one makes one call
+  under its old id, to hand over. Admit that id once.
+- **What a caller does inside its stack.** The rule admits or refuses a caller. Whether it may plan,
+  apply or destroy is its MCP server's [tier](/docs/reference/server/#tiers), and what its providers
+  may touch is the cloud's policy.
+- **Other programs on the ingress.** The [console](/docs/cluster/console/) and
+  `turf-engine drift source` send no token. The console reads every workspace. Let them reach the
+  ingress directly, inside the network, and guard the console with its own sign-in.
+- **The engine's process.** Every stack's providers run in the same engine. Teams that must not trust
+  each other at all need an engine each.
+
+## When a call is refused
+
+The proxy's own words reach your agent, and through it you. A caller refused on one stack is not
+admitted to that stack. One refused on everything sends no token, or a wrong one:
+[A proxy refuses a call](/docs/using/troubleshooting/#a-proxy-refuses-a-call).
+
+## Related
+
+- [Identity tokens](/docs/concepts/identity-tokens/): what the token says, and who trusts it.
+- [The engine as an issuer](/docs/cluster/credentials/#the-engine-as-an-issuer): the issuer URL, the
+  key and the project.
+- [Connecting clients](/docs/cluster/clients/): the token a client shows the MCP server.

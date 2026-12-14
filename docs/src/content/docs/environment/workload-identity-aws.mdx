@@ -1,0 +1,95 @@
+---
+title: "Walk-through: an AWS role"
+description: "Set up AWS to trust a Turf engine's identity tokens: publish the issuer's files, register an IAM OIDC provider, and write a role's trust policy for a stack."
+sidebar:
+  order: 1.6
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+This walk-through sets up one AWS role for one stack, from nothing. It follows
+[Sign in with an identity token](/docs/environment/workload-identity/), with AWS's part spelled out.
+The example uses the issuer URL `https://id.example.com`, the stack `network`, the workspace
+`production` and an engine whose project is `default`.
+
+<Steps>
+
+1. **Make the signing key and the issuer's files.** On the machine that will hold the key:
+
+   ```sh
+   turf-engine issuer keygen issuer.pem
+   turf-engine issuer export --issuer-url https://id.example.com --issuer-key issuer.pem --out public/
+   ```
+
+   `keygen` writes a 3072-bit RSA key and never replaces a file. `export` writes
+   `public/.well-known/openid-configuration` and `public/.well-known/jwks.json`. Both are public.
+
+2. **Publish the files at the issuer URL,** readable by anyone, over HTTPS. A bucket is enough. AWS
+   fetches them from there when it checks a token.
+
+3. **Start the engine as that issuer,** with the same URL and key
+   (`--issuer-url`, `--issuer-key`): see
+   [The engine as an issuer](/docs/cluster/credentials/#the-engine-as-an-issuer).
+
+4. **Register the issuer with IAM,** with the token's audience as its client ID:
+
+   ```sh
+   aws iam create-open-id-connect-provider \
+     --url https://id.example.com \
+     --client-id-list sts.amazonaws.com
+   ```
+
+   The audience is the same string in three places: here, in the trust policy's `:aud` condition and
+   in the deployment file.
+
+5. **Write the role's trust policy.** The condition keys are the issuer URL without its scheme,
+   then `:aud` and `:sub`.
+
+   ```json title="trust-policy.json"
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Principal": {
+           "Federated": "arn:aws:iam::123456789012:oidc-provider/id.example.com"
+         },
+         "Action": "sts:AssumeRoleWithWebIdentity",
+         "Condition": {
+           "StringEquals": {
+             "id.example.com:aud": "sts.amazonaws.com"
+           },
+           "StringLike": {
+             "id.example.com:sub": "project:default:stack:network:deployment:production:operation:*"
+           }
+         }
+       }
+     ]
+   }
+   ```
+
+   This admits plans and applies of the one workspace. A run needs both, since one provider block
+   signs in for each.
+
+6. **Declare the token and the provider block** as in
+   [Set it up](/docs/environment/workload-identity/#set-it-up), with the role's ARN as `role_arn`.
+
+7. **Run.** Ask your agent to deploy, naming the stack. The plan reads through the role, and so does
+   the apply.
+
+</Steps>
+
+## Check it
+
+A configuration that only asks AWS who it is makes a safe first run. The role needs no permission
+for it.
+
+```hcl title="main.tf"
+data "aws_caller_identity" "current" {}
+
+output "arn" {
+  value = data.aws_caller_identity.current.arn
+}
+```
+
+The output is the assumed role: `arn:aws:sts::123456789012:assumed-role/<role name>/<session>`.

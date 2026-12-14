@@ -19,7 +19,7 @@ Three things: a Deployment and a Service, a token Secret, and room on restate-se
 ```yaml
 containers:
   - name: turf-ui
-    image: ghcr.io/turfbuild/turf-mcp-server:v1.6.0   # the same tag as the server and the engine
+    image: ghcr.io/turfbuild/turf-mcp-server:v1.7.0   # the same tag as the server and the engine
     command: ["/turf-ui"]
     args:
       - --addr=0.0.0.0:8873
@@ -82,6 +82,12 @@ everything else. It is read-only here too. A notice's continuation is text to co
 acknowledges nothing, and detection is turned on or off, and its settings changed, with the `drift`
 tool.
 [What the tab shows](/docs/cli/console/#what-it-shows).
+
+## The Providers tab
+
+Shows how each provider signs in, and the issuer, audience and subjects of the workspace's
+[identity tokens](/docs/concepts/identity-tokens/), to copy into a cloud's trust policy. It never shows
+a token. [What the tab shows](/docs/cli/console/#what-it-shows).
 
 ## At a glance
 

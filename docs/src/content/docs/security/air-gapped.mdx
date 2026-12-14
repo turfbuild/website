@@ -50,7 +50,7 @@ the archive, and give your agent the server's path.
 
 ```sh title="By hand"
 mkdir -p ~/.turf/bin
-tar -xzf turf_v1.6.0_linux_amd64.tar.gz -C ~/.turf/bin
+tar -xzf turf_v1.7.0_linux_amd64.tar.gz -C ~/.turf/bin
 tar -xJf restate-server-x86_64-unknown-linux-musl.tar.xz --strip-components 1 \
   -C ~/.turf/bin restate-server-x86_64-unknown-linux-musl/restate-server
 export PATH="$HOME/.turf/bin:$PATH"
@@ -62,7 +62,7 @@ TURF_OFFLINE=1 turf-mcp-server engine run
 ```sh title="With the install script, from a mirror"
 export TURF_DOWNLOAD_URL=https://mirror.example.com/turf/releases
 export TURF_RESTATE_DOWNLOAD_URL=https://mirror.example.com/restate/releases
-sh install.sh --version v1.6.0 --no-telemetry
+sh install.sh --version v1.7.0 --no-telemetry
 ```
 
 A mirror keeps the path GitHub uses: `<mirror>/download/<tag>/<file>`. The script checks both
@@ -74,7 +74,7 @@ For a [cluster](/docs/cluster/images/), copy the images into your registry. `cos
 each image's signature and attestations with it, so you can verify again on the inside:
 
 ```sh
-cosign copy ghcr.io/turfbuild/turf-mcp-server:v1.6.0 registry.example.com/turf/turf-mcp-server:v1.6.0
+cosign copy ghcr.io/turfbuild/turf-mcp-server:v1.7.0 registry.example.com/turf/turf-mcp-server:v1.7.0
 cosign copy docker.io/restatedev/restate:1.8.1 registry.example.com/restate/restate:1.8.1
 ```
 
@@ -149,6 +149,13 @@ Everything else Turf reaches is yours: the state backend, the hosts your module 
 APIs your providers manage. Providers are separate programs, and they call what their resources need.
 
 The console serves its own pages and loads nothing from outside.
+
+**If providers sign in with [identity tokens](/docs/concepts/identity-tokens/)**, one fetch runs the
+other way: whatever verifies a token reads two static files at the engine's issuer URL. The engine
+neither serves them nor calls out for them. For a cloud or an API inside your network, publish them on
+a web server it can reach there. A public cloud has to be able to fetch them itself, so they go where
+it can. They hold a public key and no secret:
+[The engine as an issuer](/docs/cluster/credentials/#the-engine-as-an-issuer).
 
 ## Data at rest
 

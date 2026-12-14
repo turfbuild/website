@@ -5,6 +5,8 @@ sidebar:
   order: 7
 ---
 
+import { Aside } from '@astrojs/starlight/components';
+
 Turf™ is built on the OpenTofu® framework and runs ordinary Terraform® configurations. Where it does
 not do what Terraform does, it says so. A few constructs are refused by name, a few command-line
 habits have no equivalent, and a few behaviours differ. Each is here with what to do instead. For the feature-by-feature matrix, see
@@ -26,23 +28,22 @@ something.
 | Provisioners (also in `removed` blocks) and `connection` blocks | A provider action bound to the event (`action_trigger`, such as the `local` provider's `local_command`), or a turf action. |
 | `enabled` on module calls, resources, data sources or ephemeral resources | `count = var.enabled ? 1 : 0`. |
 | Provider blocks in child modules (a legacy module shape) | The module declares `configuration_aliases`; the root declares the provider blocks and passes them in the call's `providers = { … }`. For a registry module that declares its own, pick a version without, or vendor it under the configuration directory and change it, with your say-so. |
-| Provider `for_each`, and instance keys on a provider reference | One aliased `provider` block per instance. |
 | `count` or `for_each` on an ephemeral resource | One ephemeral resource per instance. |
 | The `cloud` block | A `backend "remote"` for state storage and locking, with the workspace's execution mode `local`. |
 | Test files (`*.tftest.hcl`) in the configuration directory | Keep them out of the directory Turf plans; run them with `tofu test`. |
+| In a deployment file (`*.tfdeploy.hcl`): `deployment` blocks and the rest of the Terraform Stacks format | Only `identity_token` blocks are read. A workspace stands where a deployment did: its inputs are variable values, and a token is bound when the workspace is opened. See [The deployment file](/docs/authoring/deployment-file/). |
 | Symbol libraries (`symbols` blocks and `symbols::` calls) | The expression written in place of the call. |
 | A `count` whose only unknown is an impure function (`timestamp()`, `uuid()`) | A known value, such as a variable. |
 
 Turf actions and provider actions are in [Actions and overlays](/docs/authoring/actions-and-overlays/).
 
-Three constructs of the Terraform 1.16 language are refused when the configuration loads, with the
+Two constructs of the Terraform 1.16 language are refused when the configuration loads, with the
 error OpenTofu gives for them:
 
 | Construct | Write instead |
 |---|---|
 | An `import` block in a child module | The block in the root module, with a module-qualified target: `to = module.child.aws_s3_bucket.this`. |
 | `type` on an `output` | Drop the argument and convert in the expression: `value = tostring(…)`, or `convert(value, type)`. |
-| A `store` block in `terraform_data` | `terraform_data` without it: the built-in resource is OpenTofu's, which has no `store` block. `input`, `output` and `triggers_replace` work as before. |
 
 ## Not available
 
@@ -64,6 +65,10 @@ error OpenTofu gives for them:
   of every plan; `tofu` and `terraform` ignore it.
 - **`open` keeps variable values for the workspace,** as an exported `TF_VAR_` serves a shell, while a
   plan command's own values hold for that run's rounds alone. The server writes nothing down.
+- **An identity token is Turf's own.** The engine is the issuer, and the token's subject names the
+  engine's project, the stack, the workspace and the operation. A trust policy written for the
+  subject of HashiCorp's hosted platform does not match it. See
+  [Identity tokens](/docs/concepts/identity-tokens/#where-it-differs-from-terraform-stacks).
 - **A validation decidable only at apply** fails after the round applied: the round is recorded as
   applied, and the run ends `failed`. See [Variables](/docs/authoring/variables/#validation).
 - **A forced replace can split across rounds.** A `replace` or `replace_triggered_by` replace of an
@@ -90,6 +95,15 @@ error OpenTofu gives for them:
   [Send a variable to providers](/docs/environment/provider-environment/).
 - **An import whose `id`, `to` key or `for_each` is unknown defers** its resource to a later round
   instead of failing.
+- **A provider instance key that is unknown defers** its resource instance, or its instance of a
+  module call, to a later round, where OpenTofu fails the plan. The key is the one that picks an
+  instance of a `provider` block with `for_each`, which Terraform does not have. See
+  [Several instances from one block](/docs/authoring/providers/#several-instances-from-one-block).
+- **A destroy goes through the provider instance that state records** for each object, where
+  OpenTofu evaluates the key again for a resource that is still declared. After a resource moves to
+  another instance, or a block gains `for_each`, run `up` once before a `destroy`: until then the
+  destroy needs the configuration the objects were made under, and says "Provider instance not
+  present".
 - **`list` is refused** when the backend body reads `terraform.workspace`.
 - **`path.cwd` is the configuration directory,** as `tofu` gives it when run inside that directory, not
   a launch directory, which an MCP client does not have. Give paths a module resolves against
@@ -108,3 +122,27 @@ error OpenTofu gives for them:
   installs under a data directory of its own, one per workspace, never in the configuration. `init`
   refuses a second configuration on a data directory another already uses, as an absolute
   `TF_DATA_DIR` makes every one: make it relative to give each configuration its own.
+
+## Version constraints
+
+A `.tf` file is written for Terraform, so Turf checks its `required_version` against Terraform 1.16,
+the version it is compatible with; a `.tofu` file is written for OpenTofu, so Turf checks it against
+OpenTofu 1.13.10, exactly as `tofu` does.
+
+| Constraint | Checked against |
+|---|---|
+| `required_version` in a `.tf` or `.tf.json` file | Terraform 1.16 |
+| `required_version` in a `.tofu` or `.tofu.json` file, and `language { compatible_with { opentofu = "…" } }` in any file | OpenTofu 1.13.10 |
+
+Every module is checked, the root and each child. A constraint the version does not meet is refused,
+as Terraform refuses it.
+
+<Aside type="tip" title="A different constraint for Turf than for Terraform">
+Use OpenTofu's own pattern: a `versions.tofu` beside `versions.tf`. Terraform reads `versions.tf`;
+OpenTofu and Turf read `versions.tofu` in its place. The `.tofu` file replaces the whole `.tf` file
+of the same name, not only the constraint, so `versions.tofu` carries everything `versions.tf` does,
+`required_providers` included. Turf never writes a `.tofu` file.
+</Aside>
+
+State's `terraform_version` field is not checked, by Turf, Terraform or OpenTofu. Turf writes its
+OpenTofu version there, 1.13.10, as `tofu` does, and Terraform and OpenTofu both read the state.
