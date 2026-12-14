@@ -1,9 +1,8 @@
 ---
-// The demos hub (2026-11-07; until then this page was the kind-CRD recording alone). Three public
-// examples to run, each with its visual — the AICR console still, the kagent figure, the pipeline
-// figure — from data/examples.ts, shared with the home band; then the two recordings from before
-// 1.0: the kind-CRD stack up and down (kept here with its round-annotated HCL) and the Scalr take at
-// /demo/scalr/, which the KubeCon playbook shows on a phone, so its URL does not move.
+// The demos hub (2026-11-07). Three public examples to run, each with its visual — the AICR console
+// still, the kagent figure, the pipeline figure — from data/examples.ts, shared with the home band;
+// then the kind-CRD example as round-annotated HCL. The pre-1.0 recordings left on 2026-12-14
+// (CLAUDE.md, "Content provenance"); new ones come back here, with a VideoObject each.
 import Layout from '../layouts/Layout.astro';
 import FigureDefs from '../components/FigureDefs.astro';
 import Still from '../components/Still.astro';
@@ -12,62 +11,23 @@ import PipelineFigure from '../components/figures/PipelineFigure.astro';
 import { examples } from '../data/examples';
 
 const [aicr, kagent, ghaw] = examples;
-const title = 'Turf — Demos: three examples to run, and two recordings';
+const title = 'Turf — Demos: three examples to run';
 const description =
-  'Run Turf yourself: the AI Cluster Runtime stack on kind, an agent in the cluster with kagent, and a pull request that applies itself. Plus two recordings.';
+  'Run Turf yourself: the AI Cluster Runtime stack on kind, an agent in the cluster with kagent, and a pull request that applies itself.';
 const exampleUrl =
   'https://github.com/turfbuild/turf-examples/tree/main/terraform/kubernetes/kind-crd';
-
-// VideoObject per screencast. `uploadDate` is the date the asset landed in git and
-// `duration` comes from ffprobe — re-derive both if the recordings are replaced:
-//   git log --diff-filter=A --format=%aI -1 -- public/demos/<name>.mp4
-//   ffprobe -v error -show_entries format=duration -of csv=p=0 public/demos/<name>.mp4
-// Keep the whole %aI string, offset and all: Google rejects a date-only `uploadDate` as
-// missing a timezone, and the demo pages are the site's only VideoObject nodes.
-const site = 'https://turf.build';
-// Inlined rather than an `@id` reference to the home page's Organization node —
-// a cross-page @id doesn't resolve, so the publisher would read as an empty node.
-const publisher = { '@type': 'Organization', '@id': `${site}/#organization`, name: 'Turf' };
-const jsonLd = [
-  {
-    '@context': 'https://schema.org',
-    '@type': 'VideoObject',
-    name: 'Turf converges a Kubernetes stack in one turf up',
-    description:
-      'A kind cluster, a CustomResourceDefinition, and an instance of it — three resources that each depend on the previous one existing. Turf plans them across rounds and converges all three in a single governed run.',
-    thumbnailUrl: `${site}/demos/kind-crd-up-poster.png`,
-    contentUrl: `${site}/demos/kind-crd-up.mp4`,
-    encodingFormat: 'video/mp4',
-    duration: 'PT34S',
-    uploadDate: '2026-08-06T14:18:18-07:00',
-    publisher: publisher,
-  },
-  {
-    '@context': 'https://schema.org',
-    '@type': 'VideoObject',
-    name: 'Turf tears the stack down with turf destroy',
-    description:
-      'Reverse-dependency teardown of the same Kubernetes stack: custom resource, then CustomResourceDefinition, then the kind cluster — planned and approved before anything is removed.',
-    thumbnailUrl: `${site}/demos/kind-crd-destroy-poster.png`,
-    contentUrl: `${site}/demos/kind-crd-destroy.mp4`,
-    encodingFormat: 'video/mp4',
-    duration: 'PT20S',
-    uploadDate: '2026-08-06T14:18:18-07:00',
-    publisher: publisher,
-  },
-];
 ---
 
-<Layout title={title} description={description} jsonLd={jsonLd}>
+<Layout title={title} description={description}>
   <FigureDefs />
   <section class="subhero">
     <div class="wrap">
-      <p class="eyebrow"><span class="dot"></span> Demos · three examples and two recordings</p>
-      <h1>See Turf running.</h1>
+      <p class="eyebrow"><span class="dot"></span> Demos · three examples to run</p>
+      <h1>Run Turf yourself.</h1>
       <p class="lede">Three public repositories, each a README away from a run: a GPU cloud’s runtime on a
         Kubernetes® cluster in Docker, seventeen Helm® releases from one recipe; an agent in
-        your cluster that provisions what is outside it; and a pipeline where an agent attends every Terraform® apply. Then two
-        recordings from before 1.0. <strong>Turf™ plans, approves and applies each of them the same
+        your cluster that provisions what is outside it; and a pipeline where an agent attends every Terraform® apply.
+        <strong>Turf™ plans, approves and applies each of them the same
         way, round by round.</strong></p>
     </div>
   </section>
@@ -126,40 +86,15 @@ const jsonLd = [
     </div>
   </section>
 
-  <section class="section alt" id="recordings">
+  <section class="section alt" id="rounds">
     <div class="wrap">
       <div class="band-head">
-        <h2>Two recordings, from before 1.0.</h2>
-        <p>A Kubernetes stack up and down in one <code>turf up</code>, and Scalr as the control plane with
-          Turf as the engine. Recorded on a pre-1.0 build; the loop is the same.</p>
-      </div>
-
-      <figure class="demo-figure">
-        <video
-          class="demo-video"
-          controls
-          muted
-          playsinline
-          preload="metadata"
-          poster="/demos/kind-crd-up-poster.png"
-        >
-          <source src="/demos/kind-crd-up.webm" type="video/webm" />
-          <source src="/demos/kind-crd-up.mp4" type="video/mp4" />
-          Your browser can't play this video —
-          <a href="/demos/kind-crd-up.mp4">download the MP4</a>.
-        </video>
-        <figcaption class="demo-cap">
-          <code class="mono">turf up</code> — cluster → CRD → custom resource, converged in one run.
-        </figcaption>
-      </figure>
-
-      <div class="prose demo-config-head">
-        <h3>One config. Three rounds.</h3>
-        <p>The whole demo is a single Terraform file: a kind cluster, a <code>CustomResourceDefinition</code>,
+        <h2>One config. Three rounds.</h2>
+        <p>The smallest example of the loop is a single Terraform file: a kind cluster, a <code>CustomResourceDefinition</code>,
           and an instance of it, three resources that each depend on the previous one existing. Turf
           converges it in three planned, approved rounds, configuring the kubernetes provider in round 2
           once the cluster's endpoint is known. The round labels below are exactly what
-          <code class="mono">turf up</code> computes; nothing is edited or staged by hand.</p>
+          <code class="mono">turf up</code> computes; the HCL is abridged from the example.</p>
       </div>
 
       <div class="codeblock rounds">
@@ -222,35 +157,12 @@ const jsonLd = [
         </div>
       </div>
 
-      <figure class="demo-figure demo-figure-after">
-        <video
-          class="demo-video"
-          controls
-          muted
-          playsinline
-          preload="metadata"
-          poster="/demos/kind-crd-destroy-poster.png"
-        >
-          <source src="/demos/kind-crd-destroy.webm" type="video/webm" />
-          <source src="/demos/kind-crd-destroy.mp4" type="video/mp4" />
-          Your browser can't play this video —
-          <a href="/demos/kind-crd-destroy.mp4">download the MP4</a>.
-        </video>
-        <figcaption class="demo-cap">
-          <code class="mono">turf destroy</code> — reverse-dependency teardown: custom resource → CRD →
-          cluster, planned and approved before anything is removed.
-        </figcaption>
-      </figure>
-
       <div class="prose demo-config-foot">
         <p>No <code>-target</code>, no staged applies, no edits to your <code>.tf</code>: the deferral
           loop converges the file as-is, and tears it down the same way. No cloud account or credentials
-          required; kind runs the cluster as local Docker containers. The second recording puts Scalr in
-          front of the engine: remote state, workspace variables and an OPA policy group over MCP, and a
-          plan that violates the group’s policy, caught before it runs.</p>
+          required; kind runs the cluster as local Docker containers.</p>
         <p class="demo-ctas">
-          <a class="btn primary" href="/demo/scalr/">The Scalr recording →</a>
-          <a class="btn ghost" href={exampleUrl}>This stack on GitHub →</a>
+          <a class="btn primary" href={exampleUrl}>This stack on GitHub →</a>
           <a class="btn ghost" href="/get-started/">Install Turf →</a>
         </p>
       </div>
@@ -258,7 +170,7 @@ const jsonLd = [
       <p class="legal-note">NVIDIA and AI Cluster Runtime are trademarks or product names of NVIDIA Corporation.
         kagent, gVisor, Knative and Argo CD are trademarks or project names of their respective owners. GitHub and
         GitHub Agentic Workflows are trademarks of GitHub, Inc. Amazon Web Services, AWS, AWS Lambda and Amazon EKS are
-        trademarks of Amazon.com, Inc. or its affiliates. Scalr is a trademark of Scalr, Inc. Each is named
+        trademarks of Amazon.com, Inc. or its affiliates. Each is named
         here only to describe interoperability. Turf is not affiliated with, endorsed by, or sponsored by
         any of them. All other marks belong to their owners.</p>
     </div>
@@ -266,30 +178,6 @@ const jsonLd = [
 </Layout>
 
 <style>
-  .demo-figure {
-    margin: 0 0 clamp(20px, 3vw, 32px);
-  }
-  .demo-figure-after {
-    margin-top: clamp(20px, 3vw, 32px);
-  }
-  .demo-video {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: 12px;
-    box-shadow: var(--shadow);
-    border: 1px solid var(--hair-strong);
-    background: var(--term-bg);
-  }
-  .demo-cap {
-    margin-top: 10px;
-    color: var(--muted);
-    font-size: 14px;
-    text-align: center;
-  }
-  .demo-cap code {
-    font-size: 12.5px;
-  }
   .demo-ctas {
     display: flex;
     flex-wrap: wrap;
@@ -310,9 +198,6 @@ const jsonLd = [
   }
 
   /* The round-annotated HCL panel is global: .codeblock.rounds / .round in global.css. */
-  .demo-config-head {
-    margin-bottom: clamp(18px, 2.5vw, 26px);
-  }
   .demo-config-foot {
     margin-top: clamp(18px, 2.5vw, 26px);
   }
