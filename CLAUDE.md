@@ -495,6 +495,20 @@ thing: `TF_TOKEN_<host>` and `turf login` never apply, and a Docker credential h
 `turf login` does not store a token through one. Never write "credentials helpers are not
 supported". The baselines stayed at Terraform 1.16 and OpenTofu 1.13.
 
+Gaps against Terraform 1.16 (2026-12-05, true of Turf 1.6, so on the page at once): three rows,
+each Terraform ✅, OpenTofu ➖, Turf ⛔. An `import` block in a child module (Terraform 1.16,
+hashicorp/terraform#38352) sits after the `import` block row, whose note lost its parenthesis about
+1.16; `type` on an `output` (Terraform 1.15) after `output`; `terraform_data`'s `store` block
+(Terraform 1.16) after `resource`, since no row scores the built-in resource. The scoring rule
+(Eron, 2026-12-05): a construct inside the Terraform baseline's language that Turf lacks is a
+defect and scores ⛔ in the Turf column, without lowering the version the page claims; a construct
+only another lineage has scores ➖ in the column that lacks it, which is why symbol libraries stay
+➖. By the same rule the List resources row (Terraform 1.14) moved from Turf ➖ to ⛔; its note
+is unchanged. None of the three is scheduled, so no note says "coming soon". Sources: the Terraform 1.15 and
+1.16 changelogs, `terraform providers schema -json` on 1.16.2, `tofu validate` on 1.13.10, and the
+fork's import refusal (`internal/configs/config_build.go`). The docs carry the same three with
+their remedies in `docs/…/authoring/differences-from-terraform.mdx`, under "Refused constructs".
+
 `pages/telemetry.astro` mirrors turf's public `docs/telemetry.md`
 (`github.com/turfbuild/turf`) field for field: every field, value, switch and precedence rule is
 copied exactly, and only the layout is the site's. When the engine's telemetry schema changes, the

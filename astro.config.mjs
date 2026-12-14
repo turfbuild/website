@@ -56,6 +56,7 @@ const WEIGHTS = {
   '/privacy/': { priority: 0.3, changefreq: YEARLY },
   '/telemetry/': { priority: 0.3, changefreq: MONTHLY },
   '/security/': { priority: 0.5, changefreq: MONTHLY },
+  '/security/hashicorp-2026-12/': { priority: 0.5, changefreq: WEEKLY }, // a dated notice, edited while HashiCorp's investigation is open
 };
 
 // Stable off-site URLs, and pages that moved. READMEs, the papers and the turf CLI print the

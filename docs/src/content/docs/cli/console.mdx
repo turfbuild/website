@@ -12,8 +12,16 @@ server hands your agent carries a link into it. Only you can open it, so the bro
 
 ```sh
 turf console                 # opens the console, signed in
-turf console <link>          # lands on the page an agent linked to
+turf console '<link>'        # lands on the page an agent linked to
 turf console --print         # prints the sign-in link instead (for ssh -L)
+```
+
+The npx install has no `turf` CLI. There, the server signs the browser in, with the same link and the
+same `--print`:
+
+```sh
+npx -y @turfbuild/turf-mcp-server engine console
+npx -y @turfbuild/turf-mcp-server engine console '<link>'
 ```
 
 The browser keeps a cookie, so links open directly from then on.
@@ -85,5 +93,6 @@ round's console link beside each plan gate and approval point.
 
 `turf console` asks the local `turf-mcp-server` for the sign-in link, so it finds the server as every
 turf command does: `--mcp-server`, then `TURF_MCP_SERVER`, then `PATH`. The links an agent hands you
-never carry the console's token. If the sign-in fails, turf says it could not sign in to the Turf
-console, and the server's own message above it says why.
+never carry the console's token. The npx command is that same server, run directly. If the sign-in
+fails, turf says it could not sign in to the Turf console, and the server's own message above it says
+why.
