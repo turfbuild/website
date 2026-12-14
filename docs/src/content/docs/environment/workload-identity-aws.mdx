@@ -9,7 +9,10 @@ import { Steps } from '@astrojs/starlight/components';
 
 This walk-through sets up one AWS role for one stack, from nothing. It follows
 [Sign in with an identity token](/docs/environment/workload-identity/), with AWS's part spelled out.
-The example uses the issuer URL `https://id.example.com`, the stack `network`, the workspace
+To start from working Terraform® instead, the
+[Lambda fleet example](https://github.com/turfbuild/turf-examples/tree/main/terraform/aws/lambda-fleet#sign-in-with-an-identity-token)
+makes the issuer's bucket, the IAM provider and the roles.
+The example here uses the issuer URL `https://id.example.com`, the stack `network`, the workspace
 `production` and an engine whose project is `default`.
 
 <Steps>
@@ -78,6 +81,21 @@ The example uses the issuer URL `https://id.example.com`, the stack `network`, t
    the apply.
 
 </Steps>
+
+## A role for plans and a role for applies
+
+The role above plans and applies, so it can write while a plan runs. Two roles keep the writing for an
+approved apply:
+
+1. Make a second role. Give one role permission to read and the other permission to write as well.
+2. In each role's trust policy, name one subject with `StringEquals`: the one that ends
+   `operation:plan` for the role that reads, the one that ends `operation:apply` for the role that
+   writes.
+3. Have the provider block choose:
+
+   ```hcl
+   role_arn = terraform.applying ? var.apply_role_arn : var.plan_role_arn
+   ```
 
 ## Check it
 
