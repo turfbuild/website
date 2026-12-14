@@ -46,6 +46,20 @@ turf destroy -- -var-file=env/staging.tfvars
 Instructions are honored within the normal plan and approve flow. They never bypass an approval or
 the destroy confirmation.
 
+## Name the stack
+
+When the configuration has a [stack name](/docs/using/workspaces/), give it on every run, with `--stack` or
+`TURF_STACK`:
+
+```sh
+turf up --stack network
+turf destroy --stack network
+```
+
+Each run starts a new server, which does not remember the name from the last one. Without it, the run
+opens the same state as an unnamed workspace, and an
+[identity token](/docs/concepts/identity-tokens/) carries a different subject.
+
 ## What you answer in the terminal
 
 On a terminal, both commands run in the lean TUI, in your scrollback. Each round stops at its plan
@@ -72,6 +86,9 @@ included:
 cd path/to/config && turf up --yes
 cd path/to/config && turf destroy --yes
 ```
+
+`--yes` answers yes or no, never a question that wants a value, such as a stack's name: that one is
+declined, with what to pass instead.
 
 `--yes` approves nothing up front. The run still goes through every round: the agent plans each one
 and approves each plan by its digest, so a `--yes` destroy is one the agent saw the plan of.
