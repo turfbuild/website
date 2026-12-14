@@ -126,11 +126,29 @@ same binding. `status` shows what is bound, with the issuer and the subjects, an
 
 ## Plans and applies in the policy
 
-The two subjects differ only in their last part, `operation:plan` and `operation:apply`. A policy
-that names one admits only that operation. A run needs both: the same provider block signs in for the
-plan and then for the apply, so the role it names has to admit the two. Name both, or, where your
-cloud's policy language takes a pattern, use one in that part (`…:operation:*`). A role that admits
-only the plan subject suits a workspace that is planned and watched and never applied.
+The two subjects differ only in their last part, `operation:plan` and `operation:apply`, and a run
+signs in for each. So a plan and an apply can each have a role of their own: one that only reads, and
+one that writes.
+
+```hcl title="providers.tf"
+provider "aws" {
+  region = var.region
+
+  assume_role_with_web_identity {
+    role_arn           = terraform.applying ? var.apply_role_arn : var.plan_role_arn
+    web_identity_token = var.aws_identity_token
+  }
+}
+```
+
+`terraform.applying` is true during an apply and false at every other time. The plan role's trust
+policy names the plan subject and the apply role's names the apply subject, so a plan's token cannot
+get the role that writes. The
+[Lambda fleet example](https://github.com/turfbuild/turf-examples/tree/main/terraform/aws/lambda-fleet#sign-in-with-an-identity-token)
+does this, with the Terraform that makes both roles.
+
+With a single role, its policy has to admit both subjects. Name both, or, where your cloud's policy
+language takes a pattern, use one in that part (`…:operation:*`).
 
 Detection between runs reads with a plan token, so a workspace with
 [drift detection](/docs/using/drift/) on needs its plan subject admitted for as long as detection
