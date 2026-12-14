@@ -21,7 +21,7 @@ The example uses the issuer URL `https://id.example.com`, the stack `network`, t
    turf-engine issuer export --issuer-url https://id.example.com --issuer-key issuer.pem --out public/
    ```
 
-   `keygen` writes an RSA key and never replaces a file. `export` writes
+   `keygen` writes a 3072-bit RSA key and never replaces a file. `export` writes
    `public/.well-known/openid-configuration` and `public/.well-known/jwks.json`. Both are public.
 
 2. **Publish the files at the issuer URL,** readable by anyone, over HTTPS. A bucket is enough. AWS
