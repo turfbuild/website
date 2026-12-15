@@ -88,7 +88,7 @@ Between runs, every managed object is in one of three states. `status` and the c
 
 | State | Meaning |
 |---|---|
-| Watched live | A [drift source](/docs/using/drift/#hear-a-change-as-it-happens) bound to its provider configuration is live: its watcher's heartbeats are fresh, and it reports a change as it happens. With the sweep on, it still reads the object, every fourth cycle. |
+| Watched live | A [drift source](/docs/using/drift/#hear-a-change-as-it-happens) bound to its provider configuration is live: its watcher's heartbeats are fresh, and it reports a change as it happens. With the sweep on, it still reads the object, every fourth cycle. An object the watcher reports it cannot see is not watched live. |
 | Swept | The sweep reads it once a cycle. The sweep is off until you turn it on. |
 | Uncovered | Nothing reads it until the next run's plan. |
 
@@ -99,7 +99,8 @@ anything changed. When a source goes silent its objects are swept at the normal 
 
 An object is uncovered when:
 
-- the sweep is off, and no live drift source watches it;
+- the sweep is off, and no live drift source watches it, or the one that does reports it cannot see
+  it;
 - no standing seal stands, or the confirming read is turned off;
 - its provider is configured from an ephemeral variable a caller supplied, from an identity token on
   an engine that issues none, or from a data source state holds no value for;
