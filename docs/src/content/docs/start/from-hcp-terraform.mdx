@@ -19,9 +19,9 @@ becomes a `backend` block, and the variables and policies come to your side.
 The move is not one-way. Terraform reads the state Turf writes: see [Going back](#going-back).
 
 <Aside type="note" title="December 2026">
-While HashiCorp's hosted service is suspended, state held there cannot be downloaded. Everything on
-this page except step 1 can be prepared now, and tried on a workspace whose state you already hold.
-See [Turf and the HashiCorp security incidents](https://turf.build/security/hashicorp-2026-12/).
+HashiCorp suspended its hosted service on December 9 and reported it restored on December 15, with
+auto-apply turned off on every workspace. State held there can be downloaded again (step 1). See
+[Turf and the HashiCorp security incidents](https://turf.build/security/hashicorp-2026-12/).
 </Aside>
 
 ## What carries over
@@ -30,10 +30,10 @@ See [Turf and the HashiCorp security incidents](https://turf.build/security/hash
 |---|---|
 | Configuration, modules, providers | Unchanged, apart from the `cloud` block. A few constructs are refused by name: see [Differences from Terraform](/docs/authoring/differences-from-terraform/). |
 | State | Moves as it is, to a backend you own. A copied file keeps its lineage and serial; a pushed one starts a new lineage ([step 3](#move-the-workspace)). |
-| Dependency lock file | Rewritten for the OpenTofu® registry. Keep your versions with [step 4](#move-the-workspace). |
+| Dependency lock file | Rewritten for the OpenTofu® registry at the versions Terraform locked ([step 4](#move-the-workspace)). |
 | Workspace variables | Yours to bring: a `.tfvars` file, `TF_VAR_` variables, or a var file outside the configuration for secrets. |
 | Environment variables for providers | Named for the server to send. See [Send a variable to providers](/docs/environment/provider-environment/). |
-| Dynamic provider credentials | No counterpart yet. Give providers credentials from the engine's own environment. [Workload identity](/docs/environment/workload-identity/) is coming soon. |
+| Dynamic provider credentials | An identity token: the engine mints a short-lived token for each plan and each apply, and your cloud's trust policy names the engine's issuer in place of the platform's. See [Sign in with an identity token](/docs/environment/workload-identity/). |
 | OPA policies | The same rego, with the plan at `input.tfplan`, not `input.plan`. |
 | Sentinel policies | Do not carry. Write the rule in rego. |
 | Modules in the private registry | Keep their source and need the host's token, for as long as you keep the organization. Turf hosts no registry: git and `oci://` sources are the alternatives. |
@@ -89,14 +89,12 @@ edit: that data source is not available yet. Pass the values in as variables.
 
 4. **Keep your provider versions.** The lock file Terraform wrote names each provider under
    `registry.terraform.io`. Turf resolves `hashicorp/aws` against the OpenTofu registry, and its
-   `init` selects the newest version your constraints allow, not the version Terraform locked.
-   Either of these keeps what you run today:
+   `init` writes each entry again at the version Terraform locked, with the OpenTofu registry's
+   hashes: the two registries' packages differ. `tofu init` does the same, so step 3's may already
+   have. Commit the lock file that results. Every plan installs what it selects.
 
-   - Run `tofu init` once before Turf's. It moves the lock entries and keeps their versions; step
-     3's `tofu init` already did.
-   - Pin each provider to the exact version in the old lock file (`version = "6.73.0"`).
-
-   Commit the lock file that results. Every plan installs what it selects.
+   Before Turf 1.7, `init` selected the newest version the constraints allow. On 1.6, run
+   `tofu init` once first, or pin each provider to the exact version in the old lock file.
 
 5. **Bring the variables.** Copy the workspace's Terraform variables into `terraform.tfvars`, or
    into a var file per environment. A variable marked sensitive is write-only on the platform and
@@ -170,7 +168,7 @@ backend holds. To return, run `terraform init` and then `terraform plan` against
 Terraform installs what the state names, plans no changes, and its next apply writes its own
 provider addresses back.
 
-Measured with Terraform 1.16.2, OpenTofu 1.13.10 and Turf 1.6.0.
+The state moves were measured with Terraform 1.16.2, OpenTofu 1.13.10 and Turf 1.6.0. The lock file and identity tokens are as of Turf 1.7.
 
 ## Related
 
