@@ -21,8 +21,9 @@ a workload you deploy.
 `turf-mcp-server --transport http` serves MCP at `/mcp` on the address `--addr` names (`:3000` in
 the examples). It is the only piece a client talks to. Set `TURF_MCP_AUTH_TOKEN` in
 its environment, from a Secret: every request must then carry `Authorization: Bearer <token>`, and
-anything else gets `401`. The server reads the token only from its environment. The token is not sent
-over TLS, so keep the network path private, or serve the server over TLS or behind a mesh.
+anything else gets `401`. The server reads the token only from its environment. The endpoint is
+plain HTTP unless `--tls-cert` and `--tls-key` name a certificate and its key: without them, keep the
+network path private or put the server behind a mesh.
 
 The server parses the configuration, opens state and drives the engine through restate-server's
 ingress, which `TURF_RESTATE_URL` names. Without that variable it uses a local engine, which it does not start in a container. It never

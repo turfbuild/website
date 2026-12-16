@@ -13,6 +13,10 @@ engine's own environment holds depends on how the engine runs: started by the se
 the `turf` Homebrew service, in a terminal, or as a deployment of your own.
 `turf-mcp-server engine status` says which.
 
+A provider that signs in with [an identity token](/docs/environment/workload-identity/) takes its
+credential from none of this. Keep cloud credentials out of the engine's environment where every
+provider can sign in that way: the token is then the only way in.
+
 ## An engine the server started
 
 By default the server starts the engine when a tool first needs it. That engine has a small fixed
@@ -147,8 +151,11 @@ provider "aws" {
 ```
 
 A secret in a provider block arrives through a variable, never a literal. With the credentials in
-the environment a provider gets, a default provider instance needs no block at all; aliased
-instances need their own blocks for what differs.
+the environment a provider gets, a default provider instance needs no block at all. An aliased one
+needs a block for what differs, and one block with `for_each` can configure
+[several instances](/docs/authoring/providers/#several-instances-from-one-block). Every instance
+starts with this same environment, so what tells them apart (a profile, a kubeconfig context, a role)
+goes in the block's arguments, from `each.value`.
 
 ## Drift detection
 

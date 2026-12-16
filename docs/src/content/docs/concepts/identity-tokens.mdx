@@ -1,0 +1,125 @@
+---
+title: Identity tokens
+description: "How a provider signs in with no stored key: the engine mints a short-lived token for a plan or an apply, and your cloud's trust policy decides what it can do."
+sidebar:
+  order: 5.7
+---
+
+import IdentityTokenFigure from '../../../components/figures/IdentityTokenFigure.astro';
+
+A provider has to sign in to the cloud it manages. There are two ways to let it.
+
+- **A stored secret.** An access key, a profile or a kubeconfig that the engine's environment
+  holds, or that you [name for the providers](/docs/environment/provider-environment/). It works
+  everywhere, and it is long-lived: whoever reads it can use it.
+- **An identity token.** Turf™ mints a short-lived token for the work at hand, the provider
+  presents it, and your cloud gives a session in exchange. No cloud key is stored. The one secret
+  left is the engine's signing key, which stays with the engine.
+
+This page explains the second way: what the engine issues, what the token says, and how a cloud
+comes to trust it. To set it up, see
+[Sign in with an identity token](/docs/environment/workload-identity/).
+
+<IdentityTokenFigure caption="<b>One token, three parties.</b> The engine mints and signs. The provider presents. The cloud checks the token against a trust policy you wrote, with keys it fetches from the issuer URL." />
+
+## What the engine issues
+
+The engine is an OpenID Connect issuer for its own work. A configuration declares a token and the
+audience it is for. When your agent opens a workspace, it binds that token to a variable a provider
+block reads. From then on the engine mints:
+
+- **One token for each plan and one for each apply**, in every round of a run. The apply's token is
+  minted after the approval, so a round that waits for you spends none of its life waiting.
+- **One for each read between runs**, when [drift detection](/docs/concepts/drift/) is on.
+
+A token lives two hours unless the engine's operator sets another life. It reaches the provider as
+the value of an ephemeral variable, so it is in no plan document and no state. No tool result and no log
+line shows one. What Turf does show is everything a trust policy names: the issuer,
+the audience and the subject.
+
+## What the token says
+
+The subject has one form:
+
+```text
+project:<project>:stack:<stack>:deployment:<workspace name>:operation:<plan|apply>
+```
+
+| Part | What it is |
+|---|---|
+| `project` | The engine's name, set where the engine is started. It tells one engine's tokens from another's. |
+| `stack` | The name your agent gave the configuration at `init`. Without one it is the state's lineage, which exists only after the first run. |
+| `deployment` | The workspace's name: `default`, `production`. |
+| `operation` | `plan` or `apply`. A read between runs is a `plan`. |
+
+The audience is the one the configuration declares, and the issuer is the engine's issuer URL.
+
+A plan's token and an apply's carry different subjects. A trust policy can tell them apart, and can
+admit one workspace, one stack or one engine and nothing else.
+
+Beside the subject the token carries claims a policy may also read, or that your cloud's audit
+trail records: `turf_project`, `turf_stack`, `turf_deployment`, `turf_operation`, `turf_mode`
+(`normal`, `destroy`, `refresh-only` or `drift`), `turf_lineage`, `turf_convergence`, `turf_round`
+and `turf_config_digest`.
+
+Each name in the subject is 1 to 63 letters, digits, `_` and `-`.
+
+## Why the stack has a name
+
+A trust policy has to exist before the first plan can sign in, and a policy names the subject. A
+state's lineage is not known until a run has written the state, so an unnamed stack has a subject
+nobody can write down ahead of time.
+
+Give the configuration a name when your agent registers it ("call the stack `network`"). The
+subject then reads `stack:network`, and your agent reports the whole subject as soon as it opens
+the workspace. The name stays when the state is replaced. The token's `turf_lineage` claim changes
+then, for a policy that wants to tell a rebuilt workspace from the one before.
+
+## Trust
+
+Your cloud is told three things, once:
+
+1. **The issuer.** You register the engine's issuer URL with the cloud as an OpenID Connect identity
+   provider. The cloud fetches the issuer's discovery document and key set from that URL. The
+   engine serves neither: its operator publishes two static files there.
+2. **The audience** the token must carry.
+3. **The subject** a role admits.
+
+All three are in the `identity` block your agent reads back when it opens the workspace, and
+`status` shows them again. Writing the policy is your step. No Turf tool writes it, and it is the
+decision about who may act on your account.
+
+## Between runs
+
+Drift detection reads through the same provider blocks, with nobody attached. For a provider that
+signs in with an identity token, the engine mints a token of its own for each read: operation
+`plan`, mode `drift`, a fifteen-minute life. A policy that admits the workspace's plan subject
+admits the read. A policy that pins `turf_mode` has to admit `drift` too.
+
+## What it does and does not guarantee
+
+- **The subject is as strong as the door in front of the engine.** The engine mints for the
+  workspace a caller named. Where more than one team reaches an engine, put an authenticating proxy
+  in front of it and admit each caller to its own stacks: see
+  [Who may act on a stack](/docs/security/engine-access/).
+- **It is attribution and least privilege, not containment.** Providers run as children of the
+  engine, and a configuration can run code of its own. Give the engine's own environment no cloud
+  credentials, so the token is the only way in.
+- **A token is a bearer credential while it lives.** It is short-lived and bound to one audience,
+  and the engine keeps it with the round it was minted for, in its own store.
+
+## Where it differs from Terraform Stacks
+
+The `identity_token` block is the one Terraform® Stacks defines, in the same file, with the same
+argument. The rest is Turf's own.
+
+| | HashiCorp's hosted platform | Turf |
+|---|---|---|
+| Who issues the token | the platform | your engine, at an issuer URL you host |
+| The subject | the platform's own form | `project:…:stack:…:deployment:…:operation:…` |
+| What the deployment file may hold | the whole Stacks dialect | `identity_token` blocks only; anything else is refused by name |
+| How a token reaches a provider | a `deployment` block's `inputs` | your agent binds it to a variable when it opens the workspace |
+| Where state lives | the platform | a workspace of the configuration's own backend |
+
+A trust policy written for the hosted platform's subject does not match a Turf token. Write one for
+the subject your agent reports.

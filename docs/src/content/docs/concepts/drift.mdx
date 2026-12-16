@@ -45,8 +45,13 @@ seal**.
   `destroy` removes it.
 - Sensitive variable values are kept with it, in the engine's store, for as long as it stands.
   Ephemeral variables are never kept.
-- A provider configured from an ephemeral value cannot be configured from the seal, so its objects are
-  not read between runs. Credentials the provider takes from
+- What a provider block reads from an ephemeral value is derived again for each read, and kept
+  nowhere. An ephemeral resource, such as a cluster's short-lived token, is opened for the read and
+  closed after it. An [identity token](/docs/concepts/identity-tokens/#between-runs) is minted for
+  the read.
+- An ephemeral variable a caller supplied has nothing to derive it from, since nobody is attached.
+  A provider block that reads one is not read between runs, and its objects are uncovered.
+  Credentials the provider takes from
   [the engine's environment](/docs/environment/engine-environment/) work as in any run.
 - Variables the server sent by name (`TURF_PROVIDER_ENV`) are kept with it too, so a read with nobody
   attached uses the last converged `up`'s values. After you rotate a credential, the next converged
@@ -83,7 +88,7 @@ Between runs, every managed object is in one of three states. `status` and the c
 
 | State | Meaning |
 |---|---|
-| Watched live | A [drift source](/docs/using/drift/#hear-a-change-as-it-happens) bound to its provider configuration is live: its watcher's heartbeats are fresh, and it reports a change as it happens. With the sweep on, it still reads the object, every fourth cycle. |
+| Watched live | A [drift source](/docs/using/drift/#hear-a-change-as-it-happens) bound to its provider configuration is live: its watcher's heartbeats are fresh, and it reports a change as it happens. With the sweep on, it still reads the object, every fourth cycle. An object the watcher reports it cannot see is not watched live. |
 | Swept | The sweep reads it once a cycle. The sweep is off until you turn it on. |
 | Uncovered | Nothing reads it until the next run's plan. |
 
@@ -94,9 +99,11 @@ anything changed. When a source goes silent its objects are swept at the normal 
 
 An object is uncovered when:
 
-- the sweep is off, and no live drift source watches it;
+- the sweep is off, and no live drift source watches it, or the one that does reports it cannot see
+  it;
 - no standing seal stands, or the confirming read is turned off;
-- its provider is configured from an ephemeral value, or from a data source state holds no value for;
+- its provider is configured from an ephemeral variable a caller supplied, from an identity token on
+  an engine that issues none, or from a data source state holds no value for;
 - the configuration directory is not on the engine's host;
 - it is tainted.
 

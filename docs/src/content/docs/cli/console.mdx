@@ -12,8 +12,16 @@ server hands your agent carries a link into it. Only you can open it, so the bro
 
 ```sh
 turf console                 # opens the console, signed in
-turf console <link>          # lands on the page an agent linked to
+turf console '<link>'        # lands on the page an agent linked to
 turf console --print         # prints the sign-in link instead (for ssh -L)
+```
+
+The npx install has no `turf` CLI. There, the server signs the browser in, with the same link and the
+same `--print`:
+
+```sh
+npx -y @turfbuild/turf-mcp-server engine console
+npx -y @turfbuild/turf-mcp-server engine console '<link>'
 ```
 
 The browser keeps a cookie, so links open directly from then on.
@@ -30,6 +38,11 @@ with the engine, whether a server started it on demand or the Homebrew service r
 
 ## What it shows
 
+The home page lists the workspaces this browser has opened, by [stack](/docs/using/workspaces/#how-it-works),
+each with where its last run stands. The list is the browser's own: a stack may have workspaces it has
+not opened. To open any other, type its stack and name (`network.production`), or its state's lineage
+where the configuration has no stack name.
+
 A workspace opens on its runs, newest first, each opened into its rounds: what each round is doing or
 how it ended, the plan's size, its approval point and who gave it, how long it took. A round's page
 follows the plan gate, the plan with its counts by action, the approval point with the approver and
@@ -41,19 +54,36 @@ plan and configuration graph; State shows what the workspace holds.
 workspace the sweep covers. Its label carries the number of open addresses.
 
 - **Open notices.** Each address with its class, the changed paths, what saw the change, when it was
-  first seen and when it was read. A row opens the notice: what its class means, and the calls that
-  continue it, as text to copy.
-- **Coverage.** How many managed objects are swept or uncovered, and why. With the
-  sweep on, its cycle and how far it has come.
-- **Pipeline.** What is settling and what is being read; the read budget.
-- **Recent reads and cleared notices.** The reads that found only noise are here, and nowhere an agent
+  first seen and when it was read. Hover a class for what it means. A row opens the notice, with the
+  call for your agent to make next.
+- **Coverage.** How many managed objects are watched, and a row for each thing that watches them: the
+  sweep, what it cannot cover and why, and what is being checked now. A problem opens the panel, with
+  what to do about it.
+- **Latest reads and cleared notices.** The reads that found only noise are here, and nowhere an agent
   sees them. A notice a run cleared names that run and links to the round.
+- **Engine diagnostics.** The settings, the sweep's cycles, what is waiting, and the totals.
+
+**The Providers tab** shows how each provider configuration signs in, as the last plan found it.
+
+- **Credentials.** An identity token and the variable it feeds, an ephemeral resource, a value given
+  to each run, or its configuration and environment.
+- **Reads between runs.** Whether drift detection can sign in to the provider too and, where it
+  cannot, what is missing.
+- **Identity tokens.** The issuer, the audience, and the plan's and the apply's subjects, each with a
+  button that copies it into a trust policy. The subjects are recorded before a provider signs in, so
+  they are here when a cloud refused the plan.
+
+It shows names only, never a token or a provider's configured values. See
+[Identity tokens](/docs/concepts/identity-tokens/).
 
 On the Runs tab, a run that cleared drift notices says how many: `cleared 2 drift notices`.
 
-Where detection is off, or was never turned on, the tab says so and shows what is in place for when
-it is: a standing configuration (the console's words for the standing seal) and the sweep. It
-shows paths, never values: a plan's diff has those. See [Drift](/docs/concepts/drift/).
+Where detection is off, the tab says so, with the last converged run, the settings that are kept, and
+the call that turns it on. It shows paths, never values: a plan's diff has those. See
+[Drift](/docs/concepts/drift/).
+
+On the Timeline tab, **Legend** explains the marks, and **?** lists the mouse and keyboard controls.
+Elsewhere, a term with a dotted underline explains itself when you hover over it or tab to it.
 
 The console is read-only. It starts no run and acknowledges no notice. Approvals are given where they
 always were: by the agent, or by you in the CLI. In a terminal, [`turf up`](/docs/cli/up-and-destroy/#what-you-answer-in-the-terminal) shows the
@@ -63,5 +93,6 @@ round's console link beside each plan gate and approval point.
 
 `turf console` asks the local `turf-mcp-server` for the sign-in link, so it finds the server as every
 turf command does: `--mcp-server`, then `TURF_MCP_SERVER`, then `PATH`. The links an agent hands you
-never carry the console's token. If the sign-in fails, turf says it could not sign in to the Turf
-console, and the server's own message above it says why.
+never carry the console's token. The npx command is that same server, run directly. If the sign-in
+fails, turf says it could not sign in to the Turf console, and the server's own message above it says
+why.

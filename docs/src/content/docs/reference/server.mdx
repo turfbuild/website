@@ -38,8 +38,9 @@ The HTTP endpoint is open to whoever can reach it. To require a bearer token, se
   printable ASCII with no whitespace, or the server refuses to start.
 - Set it whenever anything you do not trust can reach the port: a CI runner where the agent's container
   shares the network with the server, or a bind other than loopback.
-- The endpoint has no TLS. The token crosses the network in cleartext, so keep the path to the server
-  private.
+- The endpoint is plain HTTP unless you give the server a certificate and key with `--tls-cert` and
+  `--tls-key` (`TURF_TLS_CERT`, `TURF_TLS_KEY`). Without them the token crosses the network in
+  cleartext, so keep the path to the server private.
 - The stdio transport ignores it.
 
 A non-loopback `--addr` without a token is served, with a warning in the log.
@@ -51,12 +52,12 @@ credential handed to a server buys its tier's calls and no other. The default is
 
 | Tier | Tools it lists | What it may do |
 |---|---|---|
-| `read` | `init`, `open`, `close`, `status`, `list`, `watch`, `show`, `output`, `state_list`, `provider_search`, `provider_describe`, `skill_deployment`, `skill_authoring`, `skill_guide`, `read_skill_file` | Read workspaces, states, plans, outputs and the provider registry, and wait for drift. Nothing runs: `init`, `open` and `close` only bind the workspace a read needs. |
+| `read` | `init`, `open`, `close`, `status`, `list`, `watch`, `show`, `output`, `state_list`, `drift_sources`, `provider_search`, `provider_describe`, `skill_deployment`, `skill_authoring`, `skill_guide`, `read_skill_file` | Read workspaces, states, plans, outputs and the provider registry, and wait for drift. Nothing runs: `init`, `open` and `close` only bind the workspace a read needs. |
 | `plan` | the `read` tools, plus `up`, `destroy`, `refresh`, `import`, `invoke`, `plan`, `cancel` | Start runs, every one `plan_only`: it ends `planned`, with a planfile for an applier. `cancel` stops a convergence before its apply begins. |
 | `apply` | the `read` tools, plus `apply`, `cancel` | Apply a planfile, or approve a plan waiting at its approval point. It starts no run of its own. |
 | `full` | every tool: the above, plus `taint`, `untaint`, `delete`, `drift` | Everything, `open`'s `force_unlock` included. `drift` changes what the engine reads unattended, so no other tier lists it, and `up` takes `drift: { … }` only here. |
 
-The `read` tier lists 15 tools, `plan` 22, `apply` 17 and `full` 27. Each tool's page says which tiers
+The `read` tier lists 16 tools, `plan` 23, `apply` 18 and `full` 28. Each tool's page says which tiers
 list it: [Tools](/docs/reference/tools/init/).
 
 Tiers split planning from applying. A plan-tier server plans and keeps each plan as a planfile; an
@@ -125,6 +126,7 @@ With the npx install:
 ```sh
 npx -y @turfbuild/turf-mcp-server engine status
 npx -y @turfbuild/turf-mcp-server engine stop
+npx -y @turfbuild/turf-mcp-server engine console '<link>'
 ```
 
 ### license subcommands

@@ -4,6 +4,7 @@
 // Moved here from /use-cases/ (its §04) on 2026-10-21: a property of the engine, not a job. The
 // figure is figures/OpsEnvFigure; the HCL is illustrative, since backends, registries and ephemeral
 // values are standard Terraform. Kubernetes® and Helm® carry their symbols in the drift band, above: none here.
+// The "No cloud keys" item and its Proof link added 2026-12-15: workload identity, shipped in 1.7.
 import OpsEnvFigure from './figures/OpsEnvFigure.astro';
 const examples = 'https://github.com/turfbuild/turf-examples/tree/main';
 ---
@@ -63,6 +64,9 @@ const examples = 'https://github.com/turfbuild/turf-examples/tree/main';
             through its own MCP server.</span></div></li>
           <li><span class="g">✓</span><div><b>Secrets never in state</b> <span>— an ephemeral value feeds a
             write-only argument; never in the plan, the state or the directory.</span></div></li>
+          <li><span class="g">✓</span><div><b>No cloud keys</b> <span>— a provider signs in with a token the
+            engine mints for each plan and each apply: one role reads while it plans, another writes while
+            it applies.</span></div></li>
           <li><span class="g">✓</span><div><b>State where you keep it</b> <span>— S3, GCS, Azure Blob, a
             secret in the cluster, or a platform’s remote backend; encrypted at rest.</span></div></li>
           <li><span class="g">✓</span><div><b>Modules from your registries</b> <span>— Artifactory or the
@@ -72,6 +76,7 @@ const examples = 'https://github.com/turfbuild/turf-examples/tree/main';
     </div>
     <div class="proof">
       <span class="lab">Proof</span>
+      <a href={`${examples}/terraform/aws/lambda-fleet#sign-in-with-an-identity-token`}>sign in with an identity token →</a>
       <a href={`${examples}/terraform/language/environments`}>environments, promoted with an overlay →</a>
       <a href={`${examples}/integrations/scalr`}>a platform’s state, variables and policy →</a>
       <a href={`${examples}/integrations/kubernetes-backend`}>state in the cluster →</a>

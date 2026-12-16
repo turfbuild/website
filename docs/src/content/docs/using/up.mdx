@@ -152,6 +152,12 @@ it is over) and `next` (the call that continues it, with its arguments; an appro
 filled in). `console_url` is the round's page in the Turf console: the agent gives
 you the link verbatim and never opens it itself.
 
+**Before `up`: a stack name and identity tokens.** `up` runs on a workspace as `init` and `open`
+set it up. A stack name is given at `init`, and a provider that signs in with an identity token gets
+its binding at `open`: see
+[Workspaces and backends](/docs/using/workspaces/#how-it-works). The plan then signs in with a token
+minted for the plan, and the apply with one minted for the apply.
+
 **Do not edit between plan and apply.** The engine re-reads the configuration before it applies. If a
 file the plan parsed has changed (a `.tf` file, an overlay, an installed module, an auto-loaded
 `.tfvars`, the lock file), the run ends `stale` and nothing is applied. `var`, `var_file` and `TF_VAR_`

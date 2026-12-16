@@ -79,7 +79,8 @@ POST /restate/scope/prod-east/call/turf.Signals/prod-east/WatchSet   what to wat
 The endpoint checks no credential. Anything that can reach the ingress can post to it, and the
 ingress also serves the handlers that start a run. Run it only where the network already decides
 who reaches the ingress: a network policy, or a route in front that admits the two paths above and
-nothing else.
+nothing else. A proxy that admits callers to their stacks needs this route beside its own rules:
+[Who may act on a stack](/docs/security/engine-access/).
 [Install the Kubernetes watcher](#install-the-kubernetes-watcher) describes a route that also checks
 who is posting.
 </Aside>
@@ -94,6 +95,9 @@ under the engine's read budget.
 for a cluster managed through the `hashicorp/kubernetes` provider. It is open source, runs in the
 cluster it watches, and feeds one source. It only reads the cluster (get, list, watch) and only
 dials out.
+
+Watcher 0.3.0 needs Turf 1.7.1 or later, so upgrade the engine first. With an older engine it stays
+not ready and says it needs 1.7.1. Watcher 0.2.0 works with Turf 1.7.0 and 1.7.1.
 
 ```sh
 helm install turf-watcher oci://ghcr.io/turfbuild/charts/turf-watcher-kubernetes \
@@ -128,7 +132,8 @@ that does not.
 
 The watcher is ready once it has read its watch set. `turf-engine drift source list` then shows
 the source heard, and a workspace bound to it counts that configuration's objects as
-[watched live](/docs/concepts/drift/#coverage).
+[watched live](/docs/concepts/drift/#coverage). An object the watcher reports it cannot see, such
+as a kind its `rbac.rules` leave out, is not: the sweep reads it as often as one nothing watches.
 While the source is not registered, or the route refuses the token, the watcher reports not ready
 and keeps asking.
 
@@ -151,6 +156,7 @@ batch mode, a JSON array, as `application/cloudevents-batch+json` (or the same b
   "time": "2026-11-22T19:04:11Z",
   "data": {
     "provider": "hashicorp/kubernetes",
+    "resource_type": "kubernetes_deployment_v1",
     "identity": { "api_version": "apps/v1", "kind": "Deployment", "namespace": "shop", "name": "checkout" },
     "kinds": ["spec"],
     "resource_version": "8812345"
@@ -163,19 +169,60 @@ batch mode, a JSON array, as `application/cloudevents-batch+json` (or the same b
 - **`provider`** is a provider type the source is registered for. It carries no alias: an alias is
   a workspace's own name for a configuration, and each workspace's binding says which of its
   configurations the source is.
-- **`identity`** is the object's resource identity, as the provider defines it. The engine matches
-  it exactly. A watcher gets the exact spelling by reading the watch set and sending back what it
-  holds.
+- **`resource_type`** is the Terraform resource type that manages the object, such as
+  `kubernetes_deployment_v1`.
+- **`identity`** is the object's resource identity, as the provider defines it.
+- The engine matches **both exactly**. A watcher gets the exact spelling by reading the watch set
+  and sending back what it holds.
 - **`kinds`** and **`resource_version`** are optional hints: what changed, and the platform's
   version of the object.
+
+The type and the identity together name one object. Two objects can share an identity: an S3 bucket
+and its versioning setting, or one Deployment that one workspace holds as `kubernetes_deployment`
+and another as `kubernetes_deployment_v1`. A signal reads and reports only the objects of its type,
+and each type keeps its own version. An event with no `resource_type` means every object with that
+identity, so an older watcher keeps working.
 
 Three event types:
 
 | Type | Says | `data` |
 |---|---|---|
-| `build.turf.signal` | "Look at this object." | `provider`, `identity`, and the optional hints |
+| `build.turf.signal` | "Look at this object." | `provider`, `resource_type`, `identity`, and the optional hints |
 | `build.turf.heartbeat` | "I am watching." A source is live for a workspace while these are fresh. | `provider` |
-| `build.turf.resync` | "This is every object as I see it now", after a start or a gap. Only what moved since the last report is read. | `provider`, `items`: each an `identity` with a `resource_version`, or `absent`, or `uncovered` |
+| `build.turf.resync` | "This is every object as I see it now", after a start or a gap. Only what moved since the last report is read. | `provider`, `items`: each a `resource_type` and an `identity`, with a `resource_version`, `absent` or `uncovered`, or nothing more |
+
+```json
+[{
+  "specversion": "1.0",
+  "type": "build.turf.resync",
+  "source": "prod-east",
+  "id": "c1f0a9e2-0002",
+  "data": {
+    "provider": "hashicorp/kubernetes",
+    "items": [
+      { "resource_type": "kubernetes_deployment_v1",
+        "identity": { "api_version": "apps/v1", "kind": "Deployment", "namespace": "shop", "name": "checkout" },
+        "resource_version": "8812399" },
+      { "resource_type": "kubernetes_config_map_v1",
+        "identity": { "api_version": "v1", "kind": "ConfigMap", "namespace": "shop", "name": "flags" },
+        "absent": true },
+      { "resource_type": "kubernetes_secret_v1",
+        "identity": { "api_version": "v1", "kind": "Secret", "namespace": "shop", "name": "db" },
+        "uncovered": true, "reason": "forbidden" }
+    ]
+  }
+}]
+```
+
+A resync item says one of four things about its object:
+
+- a **`resource_version`**: it exists at that version. A version other than the last one reported
+  marks the object for a read.
+- **nothing more**: the watcher can see it and does not know its version. This marks nothing.
+- **`absent: true`**: it does not exist.
+- **`uncovered: true`**, with a `reason`: the watcher cannot see it, for example a kind it may not
+  read. It is not counted as watched live: the sweep reads it as often as one nothing watches, until
+  a later item or signal from the source says otherwise.
 
 The engine sends each signal only to the workspaces that manage the object, and answers every post
 with counts:
@@ -211,14 +258,16 @@ POST …/turf.Signals/prod-east/WatchSet
 ```json
 { "version": 41, "provider": "registry.opentofu.org/hashicorp/kubernetes", "built": true,
   "items": [
-    { "identity": { "api_version": "apps/v1", "kind": "Deployment", "namespace": "shop", "name": "checkout" },
+    { "resource_type": "kubernetes_deployment_v1",
+      "identity": { "api_version": "apps/v1", "kind": "Deployment", "namespace": "shop", "name": "checkout" },
       "resource_version": "8812345" } ] }
 ```
 
-It is every object the workspaces bound to the source manage through that provider type, each once,
-in the engine's exact spelling. Sent with the `version` it holds, the call waits until the version
-moves, or for 30 seconds (`ceiling_ms` sets it, five minutes at most), and then answers with
-`timed_out: true`. `watch_set_version` on every post's answer is the same counter: when it is greater
+It is every object the workspaces bound to the source manage through that provider type, in the
+engine's exact spelling: one item for each resource type and identity, sorted by identity and then
+by type. Each item keeps its own `resource_version`. Sent with the `version` it holds, the call
+waits until the version moves, or for 30 seconds (`ceiling_ms` sets it, five minutes at most), and
+then answers with `timed_out: true`. `watch_set_version` on every post's answer is the same counter: when it is greater
 than the one the watcher holds, the set is worth reading again.
 
 A type no workspace binds yet answers an empty set, so a watcher can start before anyone has picked

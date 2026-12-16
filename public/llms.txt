@@ -49,12 +49,14 @@ The Turf docs are at https://turf.build/docs/ (one current version; features tha
 - [Concepts](https://turf.build/docs/concepts/overview/): the vocabulary (configuration, workspace, convergence, round, plan gate, approval point, turf action, planfile, overlay, backend), rounds and deferrals, approval, turf actions, the engine and the console, the safety rules.
 - [Drift, between plans](https://turf.build/docs/concepts/drift/): signals, the confirming read, notices and their classes; [watching a workspace](https://turf.build/docs/using/drift/) and remediating, adopting or suppressing.
 - [Using Turf](https://turf.build/docs/using/up/): one page per task: up, destroy, plan and apply by hand, refresh, import, invoke, workspaces, variables, planfiles, turf actions, state, troubleshooting, policy checks.
-- [Provider environment and credentials](https://turf.build/docs/environment/where-credentials-are-read/): providers read the engine's environment and the variables the server sends by name (`TURF_PROVIDER_ENV` in the entry's `env`), variables and the backend read the server's; sending a variable to providers, the engine's environment, mise, registries and mirrors, state encryption, workload identity (coming soon).
+- [Identity tokens](https://turf.build/docs/concepts/identity-tokens/): the engine as an OpenID Connect issuer for its own work: a short-lived token for each plan and each apply, which a provider signs in with in place of a stored key, and what the token's subject says; [setting it up](https://turf.build/docs/environment/workload-identity/).
+- [Providers and credentials](https://turf.build/docs/environment/where-credentials-are-read/): providers sign in with an identity token, or read the engine's environment and the variables the server sends by name (`TURF_PROVIDER_ENV` in the entry's `env`); variables and the backend read the server's; sending a variable to providers, the engine's environment, mise, registries and mirrors, state encryption.
 - [Authoring configurations](https://turf.build/docs/authoring/writing-with-an-agent/): writing .tf files with an agent, providers, variables, data sources, lifecycle, actions and overlays, differences from Terraform.
 - [The Turf CLI](https://turf.build/docs/cli/overview/): chat, up and destroy, exec, login, console, flags, models and turf.yaml, skills, theming.
 - [Running Turf in a cluster](https://turf.build/docs/cluster/topology/): topology, images, minimal manifests, credentials, connecting clients, the console, upgrading, an agent in the cluster with kagent.
+- [Security](https://turf.build/docs/security/verify-releases/): verifying a release, air-gapped installation, the NIST SP 800-53 mapping, and [who may act on a stack](https://turf.build/docs/security/engine-access/) when several teams share an engine.
 - [MCP reference](https://turf.build/docs/reference/server/): the server and its flags, the result shape, every tool, the prompts, the resources, the skills and their reference files, the server instructions, the Claude Code slash commands. Generated from the shipping server.
-- [Release notes](https://turf.build/docs/releases/1-6/): 1.0 to 1.6.
+- [Release notes](https://turf.build/docs/releases/1-7/): 1.0 to 1.7.
 
 ## Start here
 
@@ -65,8 +67,8 @@ The Turf docs are at https://turf.build/docs/ (one current version; features tha
 - [Metal to Tokens](https://turf.build/reference-architectures/metal-to-tokens/): a reference architecture for managed GPU cloud infrastructure, as code — a neocloud from pools of inventory to a cluster that has passed NVCRE certification, with day 2 on the provider's runbook. The PDF: https://get.turf.build/papers/turf-neocloud-reference-architecture.pdf
 - [Pull Request to Production](https://turf.build/reference-architectures/pull-request-to-production/): a reference architecture for Terraform delivery on GitHub Agentic Workflows, with an agent in the pipeline — the plan judged by a policy in plain language on every pull request, approved as that exact plan, verified from inside the apply through a turf action, promoted by GitHub Environment; the pipeline is public at https://github.com/turfbuild/turf-agentic-workflows. The PDF: https://get.turf.build/papers/turf-pull-request-to-production.pdf
 - [Agentic IaC for Platform Teams](https://turf.build/reference-architectures/agentic-iac-for-platform-teams/): a reference architecture for Turf on kagent 1.0 — ask for infrastructure in the kagent chat, read the plan and approve it, and the cluster provisions it: cloud resources, clusters, anything with a Terraform provider. The agent plans, a person approves, only Turf's engine holds the cloud key; the example is public at https://github.com/turfbuild/turf-kagent. The PDF: https://get.turf.build/papers/turf-agentic-iac-for-platform-teams.pdf
-- [Compatibility](https://turf.build/compatibility/): where Turf 1.6 is ahead of Terraform 1.16 and OpenTofu 1.13 — durable runs on Restate, encryption at rest, OpenTelemetry, provider calls that scale out, Terraform actions with overlays, turf actions, multi-round convergence, continuous drift detection — and an honest three-way matrix of every construct, with what is refused and what is coming soon.
-- [Demos](https://turf.build/demo/): three public examples to run yourself, with their walkthroughs, then two recordings from before 1.0.
+- [Compatibility](https://turf.build/compatibility/): where Turf 1.7 is ahead of Terraform 1.16 and OpenTofu 1.13 — durable runs on Restate, encryption at rest, OpenTelemetry, provider calls that scale out, Terraform actions with overlays, turf actions, multi-round convergence, continuous drift detection — and an honest three-way matrix of every construct, with what is refused and what is coming soon.
+- [Demos](https://turf.build/demo/): three public examples to run yourself, with their walkthroughs, then one Terraform file converging in three rounds.
 
 The home page's feature grid (https://turf.build/#features) scores
 eight capabilities by where each comes from: modules as they are (Terraform and OpenTofu), state
@@ -81,12 +83,13 @@ are at https://turf.build/reference-architectures/.
 
 ## Demos and examples
 
-[turf.build/demo/](https://turf.build/demo/) is the hub: three public examples to run, then two recordings.
+[turf.build/demo/](https://turf.build/demo/) is the hub: three public examples to run, then one Terraform file converging in three rounds.
 
 - [The AI Cluster Runtime stack on kind](https://github.com/turfbuild/turf-examples/tree/main/use-cases/datacenter/aicr-stack): seventeen Helm releases generated from one NVIDIA AI Cluster Runtime recipe, with the kind cluster in the graph; one up, two rounds, a certify turf action.
 - [Turf and kagent 1.0, one cluster](https://github.com/turfbuild/turf-kagent): ask in the kagent chat for a fleet of AWS Lambda functions, approve the plan, and Turf's engine applies it with a key the agent never holds; the agent, in a gVisor sandbox with no credentials, fetches each URL to check what it built; the engine scales from zero on Knative, state stays in the cluster. The walkthrough: https://turf.build/docs/cluster/example-kagent/ and the paper: https://turf.build/reference-architectures/agentic-iac-for-platform-teams/
 - [Turf on GitHub Agentic Workflows](https://github.com/turfbuild/turf-agentic-workflows): an agent in the pipeline reviews the plan on every pull request, approves that exact plan under a per-environment policy after the merge, verifies from inside the apply and reports on the pull request.
-- Recordings, from before 1.0: a Kubernetes stack up and down in one turf up (https://turf.build/demo/#recordings), and the Scalr integration, Scalr as the control plane and Turf as the engine (https://turf.build/demo/scalr/).
+- [A CRD and its custom resource on kind](https://github.com/turfbuild/turf-examples/tree/main/terraform/kubernetes/kind-crd): a cluster, a CustomResourceDefinition and an instance of it, converged in one turf up, three rounds; annotated at https://turf.build/demo/#rounds.
+- [Turf with Scalr](https://github.com/turfbuild/turf-examples/tree/main/integrations/scalr): Scalr holds the state, the variables and the OPA policy group; Turf plans and applies.
 
 ## Your ops environment
 

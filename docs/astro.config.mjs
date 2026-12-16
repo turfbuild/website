@@ -38,7 +38,7 @@ export default defineConfig({
         { label: 'Start here', items: [{ autogenerate: { directory: 'start' } }] },
         { label: 'Concepts', items: [{ autogenerate: { directory: 'concepts' } }] },
         { label: 'Using Turf', items: [{ autogenerate: { directory: 'using' } }] },
-        { label: 'Provider environment and credentials', items: [{ autogenerate: { directory: 'environment' } }] },
+        { label: 'Providers and credentials', items: [{ autogenerate: { directory: 'environment' } }] },
         { label: 'Authoring configurations', items: [{ autogenerate: { directory: 'authoring' } }] },
         { label: 'The Turf CLI', items: [{ autogenerate: { directory: 'cli' } }] },
         { label: 'Running Turf in a cluster', items: [{ autogenerate: { directory: 'cluster' } }] },

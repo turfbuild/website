@@ -16,11 +16,16 @@ take one idea each.
 
 **Configuration.** A directory of ordinary `.tf` files, plus any `*.turf.hcl` overlays. The desired
 state. `init` registers it, installs its modules and providers, and reports what it declares: backend,
-workspace, variables, outputs, providers. Every plan is a projection of this directory.
+workspace, variables, outputs, providers. Every plan is a projection of this directory. `init` may
+give it a stack name, which the engine then knows its workspaces by.
 
 **Workspace.** A backend and a state slot, bound to a configuration by `open`. The backend comes from
 the configuration's own block; `open` supplies only what the block leaves out. A workspace is named by
 an alias while it is open. Details: [Workspaces and backends](/docs/using/workspaces/).
+
+**Identity token.** A short-lived token the engine mints for each plan and each apply, which a
+provider presents to your cloud in place of a stored key. The configuration declares it, and `open`
+binds it to a variable. [Identity tokens](/docs/concepts/identity-tokens/).
 
 **Convergence.** One run of `up`, or of `destroy`, `refresh`, `import` or `invoke`: rounds of plan,
 approve, apply, until nothing is deferred. A convergence lives in the engine, not in the server or the

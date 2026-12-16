@@ -1,0 +1,94 @@
+---
+title: The deployment file
+description: "A reference for *.tfdeploy.hcl beside a root module: the identity_token block and its audience, and what Turf refuses by name in the rest of the format."
+sidebar:
+  order: 2.5
+---
+
+A deployment file is a `*.tfdeploy.hcl` file beside a root module's `.tf` files. It is the file
+Terraform® Stacks reads. Turf™ reads one block of it: `identity_token`, which declares a token the
+engine mints for a provider to sign in with. To use one, see
+[Sign in with an identity token](/docs/environment/workload-identity/).
+
+```hcl title="identity.tfdeploy.hcl"
+identity_token "aws" {
+  audience = ["sts.amazonaws.com"]
+}
+```
+
+`init` reads every deployment file in the directory and reports the tokens they declare, each with
+its label and audience.
+
+## identity_token
+
+| | |
+|---|---|
+| **Label** | One, the token's name: `identity_token "aws"`. A name may be declared once across the directory's deployment files. |
+| **`audience`** | Required. A list of one or more non-empty strings, written out: no variable, local or function. It is the audience your cloud expects, and it becomes the token's `aud`. |
+| Anything else | Refused. The block takes `audience` and no other argument or nested block. |
+
+Declare one block for each audience. Two clouds are two blocks.
+
+## Audiences by cloud
+
+Turf has no default audience. The value has to match what your cloud is set up to accept, and these
+are the usual ones:
+
+| Where the provider signs in | `audience` |
+|---|---|
+| **AWS** | `sts.amazonaws.com`, registered as a client ID of the IAM OIDC provider |
+| **Microsoft Entra ID** | `api://AzureADTokenExchange`. For US Government, `api://AzureADTokenExchangeUSGov`; for China, `api://AzureADTokenExchangeChina` |
+| **Google Cloud** | The full name of the workload identity pool provider, unless you gave it allowed audiences of its own |
+| **Kubernetes®** | No usual value. One the API server accepts from your issuer: an entry in `issuer.audiences`, the `--oidc-client-id` flag, or the client ID of an EKS cluster's OIDC identity provider |
+| **Vault** | No usual value. One in the JWT role's `bound_audiences` |
+
+A deployment file that declares one for each of the first three:
+
+```hcl title="identity.tfdeploy.hcl"
+identity_token "aws" {
+  audience = ["sts.amazonaws.com"]
+}
+
+identity_token "azure" {
+  audience = ["api://AzureADTokenExchange"]
+}
+
+identity_token "gcp" {
+  audience = ["https://iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/turf/providers/turf"]
+}
+```
+
+## What binds a token to a provider
+
+Nothing in the file. A provider block reads the token from a root variable marked
+`ephemeral = true`, and your agent says which token feeds which variable when it opens the workspace
+(`open`'s `identity_tokens`). In Terraform Stacks a `deployment` block's `inputs` does this. Here a
+workspace stands where a deployment did: its inputs are variable values, and its tokens are bound at
+`open`.
+
+## What is refused
+
+Turf reads `identity_token` blocks and refuses the rest of the format by name, at `init` and at
+every plan. It never skips a block: a deployment file whose meaning Turf does not carry out is not
+one to run under.
+
+| In the file | The refusal says |
+|---|---|
+| `deployment` | deployments are not supported yet |
+| `deployment_group` | deployment groups are not supported yet |
+| `deployment_auto_approve` | auto-approve checks are not supported yet |
+| `orchestrate` | orchestration rules are not supported yet |
+| `store` | stores are not supported yet |
+| `publish_output` | published outputs are not supported yet |
+| `upstream_input` | upstream inputs are not supported yet |
+| `locals` | locals are not supported yet |
+| any other block | a deployment file has no such block |
+| an argument at the top level | a deployment file takes blocks only |
+| a `*.tfdeploy.json` file | a deployment file in JSON is not supported yet |
+
+Each message names the file and the line.
+
+## Under OpenTofu
+
+OpenTofu® reads no `*.tfdeploy.hcl` file in a root module, so a configuration that carries one still
+runs under `tofu`, with the variable given a value some other way.

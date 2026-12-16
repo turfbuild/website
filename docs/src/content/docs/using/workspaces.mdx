@@ -128,6 +128,35 @@ Every other name is stored under the configuration directory, at
 `terraform.tfstate.d/<name>/terraform.tfstate`. `open` returns `state_path` already resolved, and warns
 when a declared `path` does not apply.
 
+**Name the stack at `init`.** A configuration may be given a stack name when it is registered
+("call the stack `network`": `init` with `stack`). The name is letters, digits, `_` and `-`. It
+changes how the engine knows the configuration's workspaces, and nothing about the backend or the
+state:
+
+- The engine knows each workspace as `<stack>.<workspace name>`, which `open` reports as
+  `workspace_id`, in place of its state's lineage. The name stays when the state is replaced.
+- An [identity token](/docs/concepts/identity-tokens/)'s subject names the stack, so a cloud's trust
+  policy can be written before anything is applied.
+- Where an authenticating proxy stands in front of the engine, the name is what it admits a caller
+  to: see [Who may act on a stack](/docs/security/engine-access/).
+
+Without a name a workspace is known by its lineage, as before. A workspace already applied without a
+name takes the name at its next `up`, once, and is opened under it from then on. Its drift settings
+are set again after that, and a trust policy that named its lineage is rewritten for the name. Your
+agent tells you before it names a stack that has state, and it never makes a name up.
+
+**Bind identity tokens at `open`.** When the configuration declares identity tokens, `init` lists
+them, and `open` binds each to the variable a provider block reads it from (`identity_tokens`: the
+variable, then the token's label). The result's `identity` block carries the issuer, the audience
+and the subject of a plan's token and of an apply's, for your cloud's trust policy. See
+[Sign in with an identity token](/docs/environment/workload-identity/).
+
+**What `open` keeps.** The values and the bindings given to `open` last while the workspace is open,
+in the server's memory. A later `open` that gives values replaces the values; one that gives
+`identity_tokens` replaces the bindings, and an empty one clears them. Nothing is written down: after
+a close, or a restart of the server, the agent opens the workspace again with the same values and
+bindings.
+
 **Open for this session.** Workspace bindings belong to the server's session; runs do not. A workspace
 stays open across turns until `close`, which ends the binding and changes nothing in the configuration
 or the state. When the session ends, open workspaces close, and a run the server was following is
@@ -157,7 +186,8 @@ When a call fails with "the state is already locked by another tofu client":
 
 ## `status`, `list` and `delete`
 
-**`status`** lists what is open here: each workspace's alias, configuration, backend, lineage, and the
+**`status`** lists what is open here: each workspace's alias, configuration, backend, lineage, its
+stack and `workspace_id` when the stack is named, its identity token bindings (never a token), and the
 run holding it (its `kind`, `stage`, `round`, open questions, `next`, and its `drift` block when its
 `up` asked for drift detection). It also lists the planfiles
 a workspace holds, and its open [drift notices](/docs/using/drift/#see-what-drifted).
@@ -178,7 +208,7 @@ A `resource_count` of 0 where you expected resources means you addressed the wro
 
 | Argument | Meaning |
 |---|---|
-| `config_alias` | The configuration, as `init` registered it. Omit it for the one registered without an alias. |
+| `config_alias` | The configuration, as `init` registered it. Omit it for the one registered without an alias, or for the only one there is. |
 | `workspace_name` | The backend's workspace name. Defaults to `default`. |
 | `workspace_alias` | The alias every later call passes. Omit it for the default workspace. |
 | `backend_config` | Backend settings merged over the declared ones, key by key, these winning. |

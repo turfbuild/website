@@ -41,8 +41,7 @@ const WEIGHTS = {
   '/use-cases/': { priority: 0.9, changefreq: WEEKLY },
   '/compatibility/': { priority: 0.9, changefreq: WEEKLY },
   '/get-started/': { priority: 0.9, changefreq: WEEKLY },
-  '/demo/': { priority: 0.8, changefreq: MONTHLY }, // the demos hub since 2026-11-07: three examples and the recordings
-  '/demo/scalr/': { priority: 0.7, changefreq: MONTHLY },
+  '/demo/': { priority: 0.8, changefreq: MONTHLY }, // the demos hub since 2026-11-07: three examples to run
   '/pricing/': { priority: 0.6, changefreq: MONTHLY },
   '/licensing/': { priority: 0.7, changefreq: MONTHLY },
   '/license/v1/': { priority: 0.5, changefreq: YEARLY }, // the Turf Community Edition License 1.0, word for word; a version never changes at its URL
@@ -70,6 +69,9 @@ const REDIRECTS = {
   '/newsletter': 'https://buttondown.com/turf',
   // The kagent paper's first URL (2026-11-16, as "An Agentic Infrastructure Control Plane").
   '/reference-architectures/agentic-infrastructure-control-plane': '/reference-architectures/agentic-iac-for-platform-teams/',
+  // The Scalr walkthrough was a pre-1.0 recording, retired 2026-12-14. Released /guide skills print
+  // this URL; it lands on the example until a new recording has a page.
+  '/demo/scalr': 'https://github.com/turfbuild/turf-examples/tree/main/integrations/scalr',
   // The license terms: /license/ lands on the current version. Each version keeps its own URL
   // (/license/v1/), which the binaries, the installer and the LICENSE file print.
   '/license': '/license/v1/',

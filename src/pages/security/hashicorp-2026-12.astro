@@ -1,13 +1,13 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 // A dated security notice. Text of record and the evidence behind each sentence:
-// headquarters/marketing/launch/hcp-terraform-statement.md. Two sentences age: "As of December 10"
+// headquarters/marketing/launch/hcp-terraform-statement.md. Two sentences age: "As of December 11"
 // (the provider release dates) and the suspension of HCP Terraform. Re-read HashiCorp's bulletin
 // before editing, and move `updated` with every change to the page's facts.
 const published = 'December 10, 2026';
-const updated = 'December 10, 2026';
+const updated = 'December 11, 2026';
 const bulletin =
-  'https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844';
+  'https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-11-2026/78844';
 const title = 'Turf — Security notice: the HashiCorp incidents of December 2026';
 const description =
   'Turf is not affected by the HashiCorp security incidents of December 2026. What Turf ships, where your providers come from, and what we recommend: commit the lock file and hold provider upgrades.';
@@ -33,6 +33,9 @@ const description =
           suspended on December 9. Its security bulletin,
           <a href={bulletin}>HCSEC-2026-64</a>, is the source for both, and for the guidance
           below.</p>
+        <p>On December 11 HashiCorp said that a small subset of customers have been impacted and
+          that it has notified them directly. HCP Terraform stays suspended while HashiCorp
+          hardens it for restoration; no return date is given.</p>
       </div>
     </div>
   </section>
@@ -52,8 +55,10 @@ const description =
           <li><strong>Providers do not come from HashiCorp's release system by default.</strong>
             Turf resolves a source such as <code>hashicorp/aws</code> against the OpenTofu®
             registry, which serves OpenTofu's own builds under its own signature. As of December
-            10, no AWS, Azure or Google provider version has been published there since
-            December 3.</li>
+            11, no AWS, Azure or Google provider version has been published there since
+            December 3. The OpenTofu maintainers have stopped updates to the HashiCorp providers
+            in their registry, and report that the packages already there have not been tampered
+            with. <a href="https://opentofu.org/blog/supply-chain-26-12-05">Their notice.</a></li>
         </ul>
       </div>
     </div>
@@ -76,9 +81,9 @@ const description =
             directly.</li>
           <li><strong>If your state is in HCP Terraform</strong> (a <code>remote</code> backend
             pointed at <code>app.terraform.io</code>), those workspaces cannot be opened while the
-            service is suspended. HashiCorp says it will notify customers of any impact. A token
-            saved by <code>turf login app.terraform.io</code> is one to have ready to revoke
-            there: <code>turf logout</code> forgets it on your machine only.
+            service is suspended. HashiCorp says it has notified the impacted customers directly.
+            A token saved by <code>turf login app.terraform.io</code> is one to have ready to
+            revoke there: <code>turf logout</code> forgets it on your machine only.
             <a href="/docs/cli/login/">turf login.</a></li>
         </ol>
       </div>

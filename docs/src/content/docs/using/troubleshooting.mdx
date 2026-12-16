@@ -127,6 +127,34 @@ is not sent. That is the engine's own environment, or mise:
 
 More in [Send a variable to providers](/docs/environment/provider-environment/).
 
+## An identity token is refused
+
+A provider that signs in with an [identity token](/docs/concepts/identity-tokens/) fails in one of
+four places, and each has its own owner.
+
+- **The declaration.** `init` or the plan names the deployment file and the line: a block other than
+  `identity_token`, a missing `audience`. See
+  [The deployment file](/docs/authoring/deployment-file/#what-is-refused).
+- **The binding.** `open` refuses a token the file does not declare, a variable that is not
+  ephemeral, or a variable that was also given a value. The agent corrects the call.
+- **The engine.** *"this engine issues no identity tokens"*: the engine was started without an
+  issuer. Its operator sets one: see
+  [The engine as an issuer](/docs/cluster/credentials/#the-engine-as-an-issuer).
+- **The cloud.** The provider reports that the cloud refused the token. The trust policy does not
+  name what was minted, or the cloud cannot fetch the issuer's files. The console's
+  [Providers tab](/docs/cli/console/#what-it-shows) shows what was minted, after a refused plan too,
+  and `status` shows the issuer, the audience and both subjects: compare them with the policy.
+
+Your agent never gets past one of these with a stored key, or by dropping the binding.
+
+## A proxy refuses a call
+
+Where an authenticating proxy stands in front of the engine, a refusal comes back in the proxy's
+words, not Turf's: an unknown token, or a stack the token may not act on. Refused on one stack, the
+server's token is not admitted to that stack. Refused on everything, the server presents no token or
+a wrong one (`TURF_RESTATE_AUTH_TOKEN`). Both are for whoever runs the proxy to settle. See
+[Who may act on a stack](/docs/security/engine-access/).
+
 ## `stale`, `stalled` and `exhausted`
 
 - **`stale`**: the configuration changed, or no longer loads, between the plan and the apply. Nothing
@@ -262,8 +290,10 @@ that failed three times.
 **Objects are `uncovered`.** Nothing reads them between runs. When the whole workspace is affected,
 the `coverage` line gives the reason in parentheses: the sweep is off, the confirming read is off, or
 no standing seal stands. Otherwise the cause is the object's own: its provider is configured from an
-ephemeral value or from a data source state holds no value for, the configuration directory is not on
-the engine's host, or the object is tainted. The console's Drift tab names the providers that cannot
+ephemeral variable a caller supplied (an ephemeral resource and an identity token are derived again
+for each read; a supplied value cannot be), from an identity token on an engine that issues none, or
+from a data source state holds no value for; the configuration directory is not on
+the engine's host; or the object is tainted. The console's Drift tab names the providers that cannot
 be configured; tainted objects are counted, not listed. A scoped plan does not read uncovered objects;
 `plan` with no `refresh_drift` and no `refresh_addresses` reads them all.
 

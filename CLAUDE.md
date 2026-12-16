@@ -31,7 +31,7 @@ system: `:root` custom-property tokens plus every component class (`.band`, `.be
 figure utilities, `.toolgrid`, `.tier`, `.matrix`, `.codeblock`, `.term`, …). It is imported exactly
 once, by `src/layouts/Layout.astro`. New UI should reuse existing classes and tokens rather than
 introduce ad-hoc CSS. Astro `<style>` blocks are the exception, used only for genuinely page-local
-visuals (`pages/demo.astro`'s video figure, `pages/contact.astro`, `pages/engine.astro`'s two-layer
+visuals (`pages/demo.astro`'s link rows, `pages/contact.astro`, `pages/engine.astro`'s two-layer
 frame) — and note a scoped rule may need extra specificity to beat a global one (the global
 `.codeblock.rounds .round pre` outranks `.codeblock pre` the same way). Grid children that hold a
 `<pre>` need `min-width: 0` (the new grids set it) or the column grows to the longest line.
@@ -61,8 +61,7 @@ Pages pass four props, all optional: `title`, `description`, `noindex`, `jsonLd`
 - **`jsonLd`** takes a schema.org node or array of them and renders each through
   `components/JsonLd.astro` (`set:html` + `is:inline`, which keeps Astro from parsing the JSON's
   braces as JSX). **Never hand-write an `application/ld+json` script tag into a page.** Home carries
-  `Organization` + `WebSite` + `SoftwareApplication` cross-referenced by `@id`; the two demo pages
-  carry `VideoObject` per screencast; `/demo/scalr/` and the pages under `/reference-architectures/` carry a
+  `Organization` + `WebSite` + `SoftwareApplication` cross-referenced by `@id`; the pages under `/reference-architectures/` carry a
   `BreadcrumbList`, each paper's page is a `TechArticle` whose `associatedMedia` is the PDF, and the
   index of papers is a `CollectionPage`.
   The `SoftwareApplication` node **deliberately omits `offers`** — a `price: 0` would assert the
@@ -123,14 +122,12 @@ tool and skill names carry no underscores ("skill: authoring HCL", "provider sea
 "awaiting plan", "awaiting approval"); HCL resource types keep theirs. It was `/solutions/` for one unpublished
 day (2026-10-20); nothing ever linked it. Every section's HCL is
 quoted from `turfbuild/turf-examples` where a file exists, and captioned "after …" or "illustrative"
-where it is adapted; keep that honesty when editing. Neither page links the pre-1.0 recordings
-directly. Since 2026-11-07 `pages/demo.astro` is the **demos hub** behind the nav's "Demos": the three
+where it is adapted; keep that honesty when editing. Since 2026-11-07 `pages/demo.astro` is the **demos hub** behind the nav's "Demos": the three
 marquee examples (the AI Cluster Runtime stack on kind, the agent in the cluster with kagent, the
 gh-aw pipeline), each as a `.feature` row with its visual (the certify console still, KagentFigure,
 PipelineFigure) and the copy of `src/data/examples.ts`, which the home band `ExamplesTeaser` shares
-so each example is described once; then the kind-CRD recording with its round-annotated HCL and the
-two `VideoObject` nodes, a pointer to `/demo/scalr/` (the KubeCon playbook shows it on a phone, so
-that URL never moves), and the page's own marks note. The console shipped in 1.4: its stills
+so each example is described once; then the kind-CRD example as round-annotated HCL (`#rounds`), and
+the page's own marks note. The console shipped in 1.4: its stills
 (`public/console/`, re-taken on 1.4) carry no pill; they render through `components/Still.astro`,
 which enlarges the still on click with the HTML popover API (top layer, light dismiss, no script;
 pre-2024 browsers get an inert button). A still may repeat across pages, with a distinct `id` per
@@ -348,7 +345,7 @@ starts. Treat the headline as fixed unless the user reopens it.
   build emits directory routes, so the canonical and the sitemap both carry one, and GitHub Pages
   301s anything else — a slashless link costs a redirect on every click and every crawl.
   `trailingSlash: 'always'` makes the dev server fail on it rather than let it through. Asset paths
-  (`/fonts/…`, `/demos/….mp4`) and anchors (`/#product`) must *not* get one.
+  (`/fonts/…`, `/console/….png`) and anchors (`/#product`) must *not* get one.
 - **Stable off-site URLs are Astro `redirects`** in `astro.config.mjs`: `/discord/` and `/feedback/`
   go to the Discord invite (`DISCORD_INVITE`, the only place it lives: rotate it there, never in a
   page), `/newsletter/` to `buttondown.com/turf`. `/license/` redirects to the current version of
@@ -508,6 +505,9 @@ is unchanged. None of the three is scheduled, so no note says "coming soon". Sou
 1.16 changelogs, `terraform providers schema -json` on 1.16.2, `tofu validate` on 1.13.10, and the
 fork's import refusal (`internal/configs/config_build.go`). The docs carry the same three with
 their remedies in `docs/…/authoring/differences-from-terraform.mdx`, under "Refused constructs".
+For 1.7 (prepared 2026-12-05, to publish with the release) the `store` row goes to ✅ (Terraform
+1.16's semantics, built in turf-engine#242 from Terraform's docs and black-box runs, never its source),
+and the docs table drops it, leaving two refused constructs.
 
 `pages/telemetry.astro` mirrors turf's public `docs/telemetry.md`
 (`github.com/turfbuild/turf`) field for field: every field, value, switch and precedence rule is
@@ -653,12 +653,15 @@ so change it when they change:
 
 `pages/demo.astro` mirrors the kind-crd example at `turfbuild/turf-examples`; the round labels and
 changes shown in the HCL diagram are exactly what `turf up` computes, so they must be re-checked
-against a real run rather than hand-authored. Demo videos live in `public/demos/` as webm+mp4 pairs
-with poster PNGs. Both demo pages' recordings are pre-1.0 takes (kind-crd 2026-08-06, Scalr
-2026-08-10, from `headquarters/recordings/`); the pages were moved to 1.0 vocabulary on 2026-10-18
-and `/demo/scalr/` dropped its backend still, which showed the retired plot flow. Re-record both on
-1.0 with `headquarters/recordings/render.sh` (the Scalr `setup` still pins OpenTofu 1.12.5 and must
-be unpinned first), then re-derive each `VideoObject`'s `uploadDate` and `duration`.
+against a real run rather than hand-authored.
+
+**The site carries no recordings** (Eron, 2026-12-14). The pre-1.0 takes (kind-crd 2026-08-06, Scalr
+2026-08-10) were obsolete and misleading, so the players, `public/demos/` and the `/demo/scalr/` page
+were removed; `/demo/scalr/` is an entry in `REDIRECTS` to the example, because released `/guide` skills
+print that URL. New recordings come from `headquarters/recordings/render.sh` (the Scalr `setup` still
+pins OpenTofu 1.12.5 and must be unpinned first). When they land: a webm+mp4 pair with a poster PNG
+each, on `/demo/`, and a `VideoObject` node per video through `jsonLd`, its `duration` from `ffprobe`
+and its `uploadDate` the full `git log --format=%aI` string (Google rejects a date with no timezone).
 
 **Continuous drift detection** (2026-11-15; it shipped in Turf 1.5, whose notes are
 `/docs/releases/1-5/`. The copy was written before the release was decided, so the bands carry no
