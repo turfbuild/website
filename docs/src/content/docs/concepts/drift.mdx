@@ -71,6 +71,7 @@ The engine compares the read with the record, path by path, and gives each addre
 | `contended` | The same paths drifted again after two runs put them back. | Another controller owns those paths, and another `up` will not hold. Suppress them with [`ignore_changes`](/docs/authoring/lifecycle/#a-contended-field), or stop the other controller. |
 | `unconfirmed` | The object is marked as changed, and nothing has read it. | `up` reads it and plans. |
 | `uncovered` | The object is marked as changed, and the engine cannot read it between runs. The console shows why. | `up` reads it and plans. |
+| `check_failed` | Not a read of one object: a [`check` block](/docs/using/checks/) failed twice between runs, a settle window apart. The objects may match their configuration. | Nothing to plan. Follow your runbook for the check, then verify with `check`. Listed first. |
 
 A notice is `unconfirmed` when no standing seal stands, when the confirming read is turned off, or
 when the read failed three times.
@@ -169,5 +170,6 @@ low-risk, and the agent may approve it. A replace or a delete comes to you.
 ## Related
 
 - [Watching for drift](/docs/using/drift/): turn it on, wait for notices, plan only what drifted.
+- [Checks](/docs/using/checks/): `check` blocks in runs and between runs.
 - [Refresh state](/docs/using/refresh/): drift at plan time.
 - [Rounds and deferrals](/docs/concepts/rounds/)

@@ -76,6 +76,10 @@ checks those against a CVE database before anything runs; the [guardrails exampl
 exactly that. The agent's skill tells it to scan `providers[]` if it has a scanner. An unwanted provider
 version is caught before the first `up`, not after.
 
+**The configuration's own checks.** A plan reads each [`check` block](/docs/using/checks/#in-a-run)
+against the values it plans. When one fails, the note at the approval point names it: the failure may
+be older than the change, or come from it. A false check fails nothing.
+
 **The plan itself.** The agent calls out every replace and delete, above all of anything that holds
 data (a replace deletes the old object); IAM and network-exposure changes; every action the round
 runs; deferrals; imports that replace an object; and any warning it cannot explain. It never shows a

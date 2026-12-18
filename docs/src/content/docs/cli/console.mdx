@@ -50,12 +50,21 @@ the plan's digest, the apply, any turf action the apply is asking, and how the r
 The Timeline tab draws every resource's lane as the apply runs, live; Plan and Graph show one round's
 plan and configuration graph; State shows what the workspace holds.
 
+**Checks.** A round's page lists its [checks](/docs/using/checks/) that did not pass, with their
+messages, and the Runs tab marks a run whose checks failed: `1 check failed`. State lists the
+workspace's checks beside its outputs: `check` blocks, conditions and validations, as the last run
+left them. A `check` block evaluated between runs since shows that result, marked `between runs` with
+its time.
+
 **The Drift tab** shows the workspace between runs: what changed outside Turf, and how much of the
 workspace the sweep covers. Its label carries the number of open addresses.
 
 - **Open notices.** Each address with its class, the changed paths, what saw the change, when it was
   first seen and when it was read. Hover a class for what it means. A row opens the notice, with the
   call for your agent to make next.
+- **Failing checks.** `check_failed` notices come first, counted apart from drift, with the check's
+  messages and reason. One opens to the `check` call that verifies a repair. The health line says how
+  often checks run, when they last did and how many fail: `checks every 5 min, last 14:02, 1 failing`.
 - **Coverage.** How many managed objects are watched, and a row for each thing that watches them: the
   sweep, what it cannot cover and why, and what is being checked now. A problem opens the panel, with
   what to do about it.

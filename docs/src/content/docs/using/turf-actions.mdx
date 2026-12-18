@@ -47,7 +47,7 @@ next: { tool: "apply", args: { convergence_id: "…" } }
 <User>Go on.</User>
 <Agent calls={['apply (action_results) → awaiting_actions', 'apply (action_results) → awaiting_plan']}>
 
-Then `check`: I ran `opa eval` with policies/ on the round's plan document. No denials, so it succeeded
+Then `verify`: I ran `opa eval` with policies/ on the round's plan document. No denials, so it succeeded
 too. The cluster and the pet are applied; podinfo is planned next, now that the cluster exists.
 
 </Agent>
@@ -90,7 +90,7 @@ step comes before the change, an `after_*` step follows it.
 
 **What comes back together.** Every request open at that moment. One that opens later, behind work still
 running, makes another pause. Several turf actions on one caller come one pause each, in order: in the
-guardrails example, `attest` and then `check`. `apply` with only the `convergence_id` lists what is
+guardrails example, `attest` and then `verify`. `apply` with only the `convergence_id` lists what is
 waiting again.
 
 **The answer.** One `apply` answers every open request, by key:
@@ -120,7 +120,7 @@ the engine cannot take (a failure with no error, a success with one, a severity 
 **What a failure does**, by the trigger's `on_failure`:
 
 - `halt` stops the change and what depends on it. Independent changes in the round still apply. In the
-  guardrails example a failed `attest` or `check` stops the pet and podinfo; the cluster still applies.
+  guardrails example a failed `attest` or `verify` stops the pet and podinfo; the cluster still applies.
 - `taint` (on `after_create`) marks the new object for replacement, so the next `up` replaces it.
 - `continue` only warns, and the apply goes on.
 

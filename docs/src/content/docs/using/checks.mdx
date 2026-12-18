@@ -1,0 +1,297 @@
+---
+title: Checks
+description: "Write a check block, read its result on every round, have the engine evaluate it between runs on an interval, evaluate it now with the check tool, and act on a check_failed notice."
+sidebar:
+  order: 4.6
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Conversation from '../../../components/Conversation.astro';
+import User from '../../../components/User.astro';
+import Agent from '../../../components/Agent.astro';
+import ToolResult from '../../../components/ToolResult.astro';
+
+Drift says an object stopped matching its configuration. A check says an object matches and is
+broken: an Argo CD Application gone Degraded, a certificate about to expire, an endpoint that stopped
+answering. The plan is empty in each case, so nothing else mentions it.
+
+A check is a Terraform® `check` block. Turf™ evaluates it in every `up`, `plan` and `refresh`, as Terraform and OpenTofu® do.
+It can also evaluate it between runs, on an interval you set, and now, with the `check` tool. A check
+that keeps failing between runs reaches your agent as a `check_failed` notice. A check changes
+nothing: a failure is something to repair by your runbook, never a plan.
+
+## Write a check
+
+A `check` block holds one or more `assert` blocks, and at most one data source of its own, which only
+that check can read:
+
+```hcl title="checks.tf"
+check "checkout_healthy" {
+  data "kubernetes_resource" "checkout" {
+    api_version = "argoproj.io/v1alpha1"
+    kind        = "Application"
+    metadata {
+      name      = kubernetes_manifest.checkout.manifest.metadata.name
+      namespace = "argocd"
+    }
+  }
+  assert {
+    condition     = data.kubernetes_resource.checkout.object.status.health.status == "Healthy"
+    error_message = "Argo CD reports checkout is not healthy."
+  }
+}
+```
+
+**On Kubernetes®, read the live object in the check's own data source.** The `kubernetes_manifest`
+resource drops `status` from its object before it answers, and the typed resources do not carry it
+either, so an assert over a managed resource cannot see health. The `kubernetes_resource` data source keeps
+`status`. The check's own data source is read each time the check is evaluated, and it is not kept in
+state.
+
+An assert may also read managed resources, locals and other data sources, as any expression does.
+
+What a check can find:
+
+| Status | Meaning |
+|---|---|
+| `pass` | Every assert is true. |
+| `fail` | An assert is false, or the provider refused the check's own data source. The messages say which. |
+| `error` | A condition is null or not a bool, or the data source's body does not evaluate: the configuration is wrong. At plan it fails the plan; found after the apply, it fails the run. |
+| `unknown` | Nothing decided it yet. It is never a pass, and between runs a `reason` says why. |
+
+**`error_message` is what the agent and the console show.** Write it for the person following the
+runbook: what failed, and where to look. A message that reads a sensitive or ephemeral value is
+withheld. When the provider refuses the check's own data source, a run's result carries the
+provider's full words; between runs, and in a notice, the message is the provider's first error, its
+summary alone.
+
+## In a run
+
+A round evaluates its checks at plan, against the values it plans, and again after an apply, over what
+landed. Each round of a result carries them, under `rounds[].checks`:
+
+```text
+checks: { at: "plan", passed: 3, failed: 1,
+          not_passed: [ { address: "check.checkout_healthy", status: "fail",
+                          messages: ["Argo CD reports checkout is not healthy."] } ] }
+```
+
+- **The counts** are `passed`, `failed`, `errored` and `unknown`. A pass is counted, not listed.
+  `not_passed` lists the rest with their messages, failures first; `omitted` counts what the list
+  leaves out. They cover the round's conditions and variable validations as well as its `check`
+  blocks.
+- **`at: "plan"`** marks the plan's reading. It is absent once the round filed its own after the
+  apply.
+- **At the approval point**, when a check fails in the plan, the note names it. The plan reads a
+  check against the values it plans, so the failure may be older than the change, or come from it. The
+  note does not say which.
+- **A false check never fails a run.** It is a result, beside the round's warnings. What does fail
+  the run after the apply is listed in `check_failures`: a variable validation decided false then, a
+  root output's precondition false or unreadable then, and a `check` block whose condition cannot be
+  evaluated then. A false postcondition at the apply fails its change instead, and shows in
+  `failures`.
+- **A clean plan stays clean.** A converged configuration plans nothing, and asks for no approval, even
+  with a check that reads a data source of its own. When the round applies nothing, the plan's reading
+  stands. After an apply, and for a plan approved by hand or applied from a planfile, the checks are
+  read again.
+- **A check never causes another round.** In a run of several rounds each round files its own, and the
+  last round's are the run's. A check that reads something deferred is `unknown` until the round that
+  resolves it.
+
+Other kinds of run:
+
+| Run | Checks |
+|---|---|
+| `refresh` | Evaluated at plan, and not again. What the plan cannot decide is `unknown`. |
+| `invoke` | Every check is `unknown`. |
+| `import` | Not evaluated. |
+| `destroy` | None. |
+| A round that failed | `unknown` for a check that reads anything that did not settle, and for every check with a data source of its own. Any other keeps the plan's reading. |
+
+## Between runs
+
+```text
+drift({ workspace_alias, enabled: true, checks: 300 })
+→ outcome: configured, settings: { settle: 30, sweep: 86400, checks: 300 }, next: watch
+```
+
+With the checks interval on, the engine evaluates every check of the workspace on that interval,
+unattended. It is a [drift](/docs/using/drift/) setting, in seconds: at least 1, at most 2,592,000
+(30 days), and `0` turns it off, which is where it starts.
+
+- **Detection has to be on.** Like the other drift settings, `checks` is stored while detection is
+  off (the call answers `stored`) and takes effect when it is turned on. The sweep need not be on.
+- **On a first deploy** pass it to the `up`: `drift: { checks: 300 }`. See
+  [On a first deploy](/docs/using/drift/#on-a-first-deploy).
+- **It needs a [standing seal](/docs/concepts/drift/#what-the-engine-reads-with):** the configuration
+  and variable values of the last `up` that converged. A check is evaluated against that
+  configuration, so a check you add takes part from the next converged run.
+- **On or off is your choice.** The engine calls providers with its own credentials, with nobody
+  attached. The agent sets the interval only on your words, as it turns detection on.
+
+**A check is evaluated as a unit.** Every managed object its conditions name is read fresh from its
+provider, its own data source is read, and its asserts are decided over those reads together. An
+ordinary data source it reads is taken from what the last run recorded. `timestamp()` is the time of
+the evaluation, so a certificate-expiry check moves with the clock.
+
+**It reads as drift's reads do.** The provider is configured from the standing seal, with the last
+converged `up`'s provider environment. An ephemeral resource a provider block or the check reads is
+opened for the evaluation and closed after it. An
+[identity token](/docs/concepts/identity-tokens/#between-runs) is minted for it, operation `plan` and
+mode `drift`.
+
+**Undecided is `unknown`, never `pass`.** The result's `reason` says why, and the next interval
+tries again. The common reasons:
+
+- the provider cannot be configured from the seal: session credentials that expired since the run, a
+  plugin that will not start, an ephemeral resource that does not open;
+- a provider block or a condition reads an ephemeral variable a caller supplied, which nothing can
+  derive with nobody attached;
+- a managed read failed, or took longer than 30 seconds;
+- an object the check reads is gone, tainted, or no longer in state;
+- the conditions name more than 50 objects or 50 data sources: such a check is evaluated in runs
+  only;
+- the configuration directory is not on the engine's host;
+- the evaluation ran out of time, or the [read budget](/docs/environment/engine-environment/#drift-detection)
+  did not allow the check's reads this time.
+
+**What else to know.**
+
+- Checks share the engine's read budget with the sweep, and never take it below the reserve the sweep
+  draws on. Two checks over one object read it twice.
+- A run that holds the workspace evaluates the checks itself, and the interval waits for it.
+- Results are kept while detection is on, and never written to the statefile, so an evaluation leaves
+  every planfile as it was. A converged run's results replace them.
+- Between runs the engine evaluates `check` blocks. A resource's postconditions are evaluated in runs.
+- Only the interval, a first failure's second look (below) and the `check` tool start an evaluation.
+  A drift notice or a sweep's read does not.
+
+## Evaluate now
+
+```text
+check({ workspace_alias })
+→ outcome: evaluated, evaluated: "2026-12-18T14:02:11.204Z",
+  checks: { passed: 3, failed: 1, not_passed: [ { address, status, messages, reason } ] }
+check({ workspace_alias, names: ["check.checkout_healthy"] })
+→ only that check
+```
+
+`check` evaluates the workspace's checks now, against the providers, as the last converged run left
+the workspace. It evaluates them as an interval does, and changes nothing.
+
+- **`names`** are configuration addresses, `check.<name>` or `module.<m>.check.<name>`, with no
+  instance keys: every instance is evaluated. Omit it for every check. A name the configuration does
+  not declare is refused, and the error lists the ones it does.
+- **It needs a converged workspace,** and not drift detection. With detection off it answers and keeps
+  nothing. With detection on its results are filed as the standing ones, and count toward a notice.
+- **`held`**: a run holds the workspace and evaluates the checks itself. Its rounds carry them. Call
+  `check` again once it has ended.
+- **`pending`**: the engine did not answer within the server's call
+  [deadline](/docs/reference/server/#the-deadline). The evaluation goes on in the engine, and with
+  detection on its results are filed. Fewer names answer sooner.
+- **It draws on no read budget.** Like a run, it is your own call.
+- **It is listed at the `plan` and `full` [tiers](/docs/reference/server/#tiers),** since it calls
+  providers with real credentials. At `read` or `apply`, check notices show through `status` and
+  `watch`.
+
+## Notices
+
+A check that keeps failing between runs becomes a **`check_failed`** notice, in the same feed as drift:
+`status`, `watch` and the console's Drift tab show it, listed first.
+
+- **Two failures in a row** open one, a `fail` or an `error` each, at least a settle window apart. A
+  run's failure counts toward the two, but a notice opens only at an evaluation between runs. A first
+  failure brings the second evaluation forward to one settle window later, rather than waiting for the
+  interval. It needs the checks interval on.
+- **One address per check instance,** such as `module.app["eu"].check.healthy`, so one instance
+  passing never clears another's notice.
+- **The messages** are the check's own `error_message` text, as its author wrote it: up to three, 1 KiB
+  each. One marked sensitive or ephemeral is withheld. When the check's data source failed, the message
+  is the provider's summary line, never its detail, which may quote a URL or a credential.
+- **The reason** says when an object the check reads has an open drift notice as well: reverting that
+  object may be the repair.
+
+**There is nothing to plan.** The notice has no `next`, and `up` alone does not clear it. The agent
+reads the messages, follows your runbook for that check, then verifies with `check` and the check's
+address, its instance keys dropped (`module.app["eu"].check.healthy` is `module.app.check.healthy`).
+Where the reason names a drifted object, reverting it with `up` may be the repair.
+
+<Conversation>
+<User>Keep an eye on checkout's health between runs, every five minutes.</User>
+<Agent calls={['drift → configured', 'watch → waiting']}>
+
+The engine now evaluates this workspace's checks every five minutes, with drift detection on. A check
+that fails twice in a row will reach me as a notice. I am watching.
+
+</Agent>
+<Agent calls={['watch → drift']}>
+
+`check.checkout_healthy` has failed twice: "Argo CD reports checkout is not healthy." Nothing in the
+workspace drifted, so there is nothing to plan or apply. This one is for your runbook: once the
+Application is repaired, I will evaluate the check again.
+
+</Agent>
+<ToolResult tool="watch" outcome="drift">
+
+```text
+outcome: drift   ended: true
+drift:
+  counts:   { check_failed: 1 }
+  notices:  [ { address: "check.checkout_healthy", class: "check_failed", new: true,
+                messages: ["Argo CD reports checkout is not healthy."] } ]
+  note:     "… There is nothing to plan: for each failing check, follow the operator's
+             runbook, then call check with its names to verify. …"
+```
+
+</ToolResult>
+<User>Done: I synced it again in Argo CD. Check it.</User>
+<Agent calls={['check → evaluated']}>
+
+`check.checkout_healthy` passes now, and its notice has cleared.
+
+</Agent>
+</Conversation>
+
+**A notice clears** at the check's first pass, between runs or in a run; a pass in a run names that
+run. It also clears as `gone` when the check instance is no longer declared (a removed `for_each`
+key, a deleted `check` block) or the workspace is destroyed, and as `off` when the checks interval is
+turned off. An `unknown` neither opens nor clears one. An acknowledged notice stays quiet while its
+check keeps failing, until the check passes and then fails twice again.
+
+**A scoped plan leaves checks out.** `plan` with `refresh_drift: true` reads what the open drift
+notices name. A `check_failed` address names no object to read, so it adds nothing.
+
+## In the console
+
+- **State** lists the workspace's checks beside its outputs: `check` blocks, conditions and
+  validations, as the last run left them. A `check` block evaluated between runs since shows that
+  result, marked **between runs** with its time.
+- **Runs** marks a run whose checks failed: `1 check failed`.
+- **A round** shows its checks with their messages.
+- **Drift** lists `check_failed` notices first among the open notices, with their messages and reason,
+  counted apart from drift. Its health line says how often checks run, when they last did, and how
+  many fail: `checks every 5 min, last 14:02, 1 failing`. A notice opens to the `check` call to ask
+  your agent for once the repair is done.
+
+The console is read-only: it evaluates nothing and acknowledges nothing. See
+[The console](/docs/cli/console/#what-it-shows).
+
+## Arguments
+
+`check`:
+
+| Argument | Meaning |
+|---|---|
+| `workspace_alias` | The workspace. Omit it for the default. |
+| `names` | The checks to evaluate, by configuration address (`check.<name>`, `module.<m>.check.<name>`), no instance keys. Omit it for every check. |
+
+`drift` and `up`'s `drift` take `checks`, in seconds: see
+[Watching for drift](/docs/using/drift/#arguments).
+
+## Related
+
+- [Watching for drift](/docs/using/drift/): turning detection on, `status` and `watch`.
+- [Drift](/docs/concepts/drift/): the standing seal, classes and coverage.
+- [Differences from Terraform](/docs/authoring/differences-from-terraform/#behaviour-that-differs):
+  where checks behave differently.
+- [`check`](/docs/reference/tools/check/) in the reference.

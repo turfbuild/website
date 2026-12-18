@@ -133,6 +133,7 @@ off, and the call changes the settings it names and leaves the rest as they stan
 | `settle` | Seconds an object marked as changed must be quiet before the engine reads it. The sweep's own reads do not wait for it. `0` takes the engine's default, 30. |
 | `sweep` | Seconds for one cycle over every managed object. `0` turns the sweep off, which is where it starts. |
 | `confirm` | `false` turns the confirming read off: every notice then stays `unconfirmed`, and the sweep, which is that read on a cycle, does not run. |
+| `checks` | Seconds between evaluations of the configuration's `check` blocks, from 1 to 2,592,000 (30 days). `0` turns them off, which is where they start. See [Checks](/docs/using/checks/#between-runs). |
 
 The result's `outcome` says where detection stands:
 
@@ -297,8 +298,8 @@ drift: { counts: { configured: 1, gone: 1 },
          omitted, coverage, next, note }
 ```
 
-- `notices` has one entry per address, most severe class first: `gone`, `configured`, `referenced`,
-  `contended`, `unconfirmed`, `uncovered`. It lists up to 20; `omitted` counts the rest.
+- `notices` has one entry per address, most severe class first: `check_failed`, `gone`, `configured`,
+  `referenced`, `contended`, `unconfirmed`, `uncovered`. It lists up to 20; `omitted` counts the rest.
 - `paths` are the attribute paths that changed. Values are never in a notice.
 - `coverage` is one line: how many objects are swept or uncovered, then the settings
   that explain it, such as `settle 30s, sweep off`. When the sweep is behind its cycle, the line ends
@@ -399,6 +400,7 @@ is applied over a stale record.
   `plan` with neither argument reads everything. Use it when the coverage has gaps, or when a notice
   says signals were dropped.
 - **With nothing open**, `refresh_drift` reads every object, and the result says so.
+- **A `check_failed` notice adds nothing** to the scope: a check's address names no object to read.
 
 Both arguments belong to an `up`'s plan and to that round alone. More in
 [Refresh state](/docs/using/refresh/#a-scoped-refresh).
@@ -412,6 +414,11 @@ The notice says what changed. Which side wins is the agent's decision, and often
 | **Remediate** | `up` plans the object back to what the files say. | The agent, when the plan is an in-place update that reverts a setting. You, for a replace, a delete, or a create of something that held data. |
 | **Adopt** | The files change to match the world, then `up`. | You. The files are yours, and the agent asks before it edits them. |
 | **Suppress** | [`ignore_changes`](/docs/authoring/lifecycle/#a-contended-field) on the paths another controller owns. | You. A `contended` notice has no `next`, because another `up` will not hold. |
+
+A `check_failed` notice is none of these. A [check](/docs/using/checks/#notices) failed, and no object
+drifted, so there is nothing to plan and the notice has no `next`. Follow your runbook for the check,
+then verify with `check`. The notice clears at the check's first pass. When its reason names an object
+with an open drift notice too, reverting that object with `up` may be the repair.
 
 The approval rules do not change because the plan came from drift:
 [Approval](/docs/concepts/approval/#drift).
@@ -428,7 +435,7 @@ address leaves its notice open. Turning detection off closes every open notice.
 
 | Argument | Meaning |
 |---|---|
-| `drift` | `{ sweep, settle, confirm }`, as the tool takes them, at least one named. Asks for detection to be turned on when the run converges; every result carries `drift` with the settings and a `state`. Never with `plan_only`. See [On a first deploy](#on-a-first-deploy). |
+| `drift` | `{ sweep, settle, confirm, checks }`, as the tool takes them, at least one named. Asks for detection to be turned on when the run converges; every result carries `drift` with the settings and a `state`. Never with `plan_only`. See [On a first deploy](#on-a-first-deploy). |
 
 `drift`, the tool:
 
@@ -439,9 +446,10 @@ address leaves its notice open. Turning detection off closes every open notice.
 | `settle` | Seconds of quiet before an object marked as changed is read; `0` takes the engine's 30. |
 | `sweep` | Seconds for one sweep cycle; `0` turns the sweep off. |
 | `confirm` | `false`: no confirming read, and no sweep. `true`, the default: a settled object is read against the standing seal. |
+| `checks` | Seconds between evaluations of the `check` blocks between runs, at least 1 and at most 2,592,000; `0` turns them off. A check failing twice, a settle window apart, opens a `check_failed` notice. See [Checks](/docs/using/checks/#between-runs). |
 | `sources` | The whole list of `{ source, provider }` entries, 128 at most, each binding one of the workspace's provider configurations (`kubernetes.east`), or one instance of a `for_each` block (`kubernetes.cluster["east"]`), to a registered [drift source](#hear-a-change-as-it-happens). `[]` clears it. An entry without `source` asks you to pick. |
 
-Name at least one of the five. `drift_sources` takes one argument, and reads only:
+Name at least one of the six. `drift_sources` takes one argument, and reads only:
 
 | Argument | Meaning |
 |---|---|
@@ -466,5 +474,6 @@ Name at least one of the five. `drift_sources` takes one argument, and reads onl
 - [When something goes wrong](/docs/using/troubleshooting/#drift): unwatched, stored, unconfirmed,
   uncovered, contended, a watch that never wakes.
 - [Drift sources](/docs/cluster/drift-sources/): registering one, and what its watcher posts.
+- [Checks](/docs/using/checks/): `check` blocks between runs, the `check` tool and `check_failed`.
 - [`watch`](/docs/reference/tools/watch/), [`drift`](/docs/reference/tools/drift/) and
   [`drift_sources`](/docs/reference/tools/drift_sources/) in the reference.
