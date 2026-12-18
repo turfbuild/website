@@ -167,7 +167,8 @@ cannot take comes back under `refused`, and only that request stays open. See
 | `failures` | Each failed change: `address` and `error`, in the provider's words. |
 | `actions` | The actions the round invoked that did not simply succeed, provider and turf actions alike: failed, skipped, tainting their caller, or carrying warnings. Each has `invocation`, `action`, `type`, `caller`, `event`, `status` (`invoked`, `failed` or `skipped`), `succeeded`, `on_failure`, `detail`, `warnings` and `caller_tainted`. |
 | `actions_omitted` | How many actions were left out of `actions` past the engine's bound. Failures are kept first. |
-| `warnings`, `diagnostics`, `check_failures` | What else the round reported. |
+| `checks` | What the round's [checks](/docs/using/checks/#in-a-run) said: `check` blocks, conditions and validations. Counts `passed`, `failed`, `errored` and `unknown`; `not_passed` lists the rest with `address`, `status` and `messages`, failures first, and `omitted` counts what it leaves out. `at: "plan"` marks the plan's reading, against its planned values; it is absent once the round filed its own after the apply. A false `check` block fails nothing. |
+| `warnings`, `diagnostics`, `check_failures` | What else the round reported. `check_failures` are the rules decided false after the apply that fail the run: a postcondition, an output's precondition, a variable validation. A diagnostic line that `checks` already says is left out. |
 | `cancel_cause` | Why it was cancelled. |
 | `decline_reason` | Why its plan was declined, in the words of whoever declined it. |
 | `stale_reason` | How the configuration moved after the plan, so it was never applied: it changed, or it no longer loads. |

@@ -23,7 +23,7 @@ changes.
 <User>Run a one-off check on kind-crd: is the custom resource being served?</User>
 <Agent calls={['invoke → awaiting_plan', 'plan → awaiting_approval']}>
 
-This runs one ad-hoc turf action, `action.turf_action.check`, laid over the configuration in memory.
+This runs one ad-hoc turf action, `action.turf_action.verify`, laid over the configuration in memory.
 Nothing else is planned, and your files are untouched. The apply will stop for me to do the check.
 Ready to run it?
 
@@ -42,7 +42,7 @@ progress.
 round: 1
 action_requests: [ {
   key:    "…",
-  action: "action.turf_action.check",
+  action: "action.turf_action.verify",
   prompt: "Check that the custom resource example-turf is served; fail if not.",
   inputs: { context: "kind-turf-crd-demo-1", name: "example-turf" } } ]
 next: { tool: "apply", args: { convergence_id: "…" } }
@@ -80,7 +80,7 @@ file or a `*.turf.hcl` overlay:
 
 ```text
 invoke({ action_addr: "action.aws_lambda_invoke.warm" })
-invoke({ action_addr: "module.app.action.turf_action.check" })
+invoke({ action_addr: "module.app.action.turf_action.verify" })
 ```
 
 **An ad-hoc action** is laid over the configuration as an in-memory overlay for this run only; the
@@ -110,7 +110,7 @@ is authoring: see [Terraform actions and overlays](/docs/authoring/actions-and-o
 
 | Argument | Meaning |
 |---|---|
-| `action_addr` | An action the configuration declares, by address (`action.aws_lambda_invoke.warm`, `module.app.action.turf_action.check`). Set this or `action`. |
+| `action_addr` | An action the configuration declares, by address (`action.aws_lambda_invoke.warm`, `module.app.action.turf_action.verify`). Set this or `action`. |
 | `action` | An action to run without declaring it: `type` (`aws_lambda_invoke`, `turf_action`), `name` (default `invoke`), `config` (its attributes) and `provider` (the instance, such as `aws.west` or `kubernetes.cluster["east"]`). Set this or `action_addr`. |
 | `workspace_alias`, `var`, `var_file`, `overlays`, `plan_only` | As for every start verb: see [Deploy or update with up](/docs/using/up/#arguments). |
 

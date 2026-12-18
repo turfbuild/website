@@ -23,8 +23,6 @@ something.
 
 | Construct | Write instead |
 |---|---|
-| `check` blocks | An `after_create` or `after_update` turf action that verifies the same thing, or a policy check on the plan. |
-| `precondition` or `postcondition` on an ephemeral resource; a `precondition` on an output | The same condition on the resource or data source the value comes from (those are honoured); variable `validation` for inputs; a turf action that verifies after the change; a policy check on the plan. |
 | Provisioners (also in `removed` blocks) and `connection` blocks | A provider action bound to the event (`action_trigger`, such as the `local` provider's `local_command`), or a turf action. |
 | `enabled` on module calls, resources, data sources or ephemeral resources | `count = var.enabled ? 1 : 0`. |
 | Provider blocks in child modules (a legacy module shape) | The module declares `configuration_aliases`; the root declares the provider blocks and passes them in the call's `providers = { … }`. For a registry module that declares its own, pick a version without, or vendor it under the configuration directory and change it, with your say-so. |
@@ -82,6 +80,18 @@ error OpenTofu gives for them:
   watch between runs, once you turn it on: a paced sweep signals a change, one read
   confirms it, and your agent gets a drift notice. Detection only reports. A change is still a plan at an approval point. See
   [Drift](/docs/concepts/drift/).
+- **A clean plan stays clean with a check.** A converged configuration whose `check` block reads a
+  data source of its own plans nothing and asks for no approval. Terraform and OpenTofu plan that data
+  source as a read every time, so every `apply` asks you to approve "0 to add, 0 to change, 0 to
+  destroy". See [Checks](/docs/using/checks/#in-a-run).
+- **A check's own data source is not kept in the statefile.** Nothing outside the check can read it.
+  One in a statefile OpenTofu wrote leaves it on the first run, with nothing to approve.
+- **Checks are evaluated between runs as well,** on an interval you set, and a check that keeps
+  failing reaches your agent as a `check_failed` notice. Terraform and OpenTofu evaluate a check only
+  in a plan or an apply; on HashiCorp's hosted platform, continuous validation runs a plan of the
+  whole workspace on a schedule. See [Checks](/docs/using/checks/#between-runs).
+- **A check in a module with no instances has no result.** OpenTofu files it as passing, with no
+  objects.
 - **A plan can read only what drifted.** `plan` with `refresh_drift` or `refresh_addresses` reads the
   named objects and plans every other row from its record, reading a row again when it plans a
   change. It is not `-target`: the plan is still the whole configuration. See
