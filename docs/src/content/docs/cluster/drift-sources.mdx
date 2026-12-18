@@ -140,6 +140,61 @@ and keeps asking.
 It does not cover `helm_release`, or the `kubernetes_labels`, `kubernetes_annotations` and other
 patch resources. The sweep still reaches those.
 
+## Install the AWS watcher
+
+[Turf watcher for AWS](https://github.com/turfbuild/turf-watcher-aws) is the watcher for an AWS
+account managed through the `hashicorp/aws` provider. It is open source and reads the account's
+CloudTrail event history, which is on in every account and costs nothing: there is no trail,
+bucket or queue to set up. It needs one AWS permission, `cloudtrail:LookupEvents`, and it only
+dials out.
+
+It needs Turf 1.7.1 or later. With an older engine it stays not ready and says so.
+
+```sh
+turf-engine drift source add prod --provider hashicorp/aws --description "AWS prod account"
+
+helm install turf-watcher oci://ghcr.io/turfbuild/charts/turf-watcher-aws \
+  --namespace turf-system --create-namespace \
+  --set engine.url=https://signals.example.com \
+  --set 'sources={prod}'
+```
+
+| Value | What it is |
+|---|---|
+| `engine.url` | The route in front of the engine's ingress that the cluster can reach. |
+| `sources` | The sources it feeds. A source is bound to one provider configuration, so a workspace with `aws` and `aws.us_east_1` in the same account needs two sources, and one watcher feeds both. |
+| `ownPrincipals` | The ARNs of roles that only Turf uses. Their changes are posted as Turf's own, and the engine does not read them back. |
+| `aws.roleArn` | Outside EKS: the role to assume with a service account token. On EKS, use Pod Identity or IRSA instead. |
+
+Run one watcher for each account. It reads every region that holds an object in its watch set.
+It signs in to AWS with the SDK's own chain of credentials, so it holds no key, and it signs in to
+the engine the way the Kubernetes watcher does: with a service account token that the route in
+front of the ingress checks. The repository has a Terraform module for the role, and the full list
+of values.
+
+**Coverage.** The watcher matches each call to an object by a rule, which says where in the call
+the object's identity is. It never guesses from names. It has rules for Lambda, IAM, Systems
+Manager, S3, CloudWatch Logs, EC2 and VPC, and KMS, and it reports an object of any other type as
+uncovered, which leaves it to the sweep. The README lists the types, and the changes the rules
+cannot see. Only types with a resource identity are ever in a watch set: `aws_lambda_function_url`
+has none, for example.
+
+**Timing.** CloudTrail shows a call in event history a minute or two after it is made, sometimes
+four. A signal follows within the watcher's next poll, every 15 seconds. After a restart, the
+watcher reads the last hour again. A region it cannot read leaves its objects uncovered, and the
+watcher reports not ready.
+
+**What leaves the account.** The resource type and identity, the event's time and ID, and the ARN
+of the caller. For an assumed role that ARN ends in the session's name, which under IAM Identity
+Center is often a person's email address. The request and response of a call never leave the
+account.
+
+**Heard is not live.** `HEARD` in `turf-engine drift source list` is the last post of any kind. A
+watcher that can no longer read CloudTrail, for example after its credentials expire, stops its
+heartbeats, and its objects stop counting as watched live. It still posts a full report every ten
+minutes, so the source still shows as heard. Check the watcher's readiness, or its
+`turf_watcher_aws_*` metrics, to know that it is watching.
+
 ## What a watcher posts
 
 A watcher is whatever posts for the source: a program that follows the platform's own change feed,
