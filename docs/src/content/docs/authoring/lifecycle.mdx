@@ -81,11 +81,12 @@ outputs:
 |---|---|---|
 | A resource or data source | `precondition` before the object is planned or read; `postcondition` after it is planned or read, and after it is applied | Fails the plan, or, decided at the apply, the change and what depends on it. |
 | An ephemeral resource | Around the open. One that names an object with a change pending is read at the apply, where the resource opens. | Fails the plan, or, read at the apply, the open and what reads its value. A message that would show the opened value is withheld. |
-| An output, `precondition` only | Before the output's value, at plan, and after the apply for what the plan could not decide | Fails the plan. After the apply, see below. |
+| An output, `precondition` only | Before the output's value, at plan. A root output's are all read again after the apply, those the plan decided too. | Fails the plan. After the apply, see below. |
 | A [`check` block](/docs/using/checks/) | Last in the plan, and again after an apply | A warning. It fails nothing. |
 
-**An output's precondition decided after the apply.** A root output's rule is read once the round has
-applied. A false one fails the run and is listed in the round's `check_failures`; the output keeps the
+**An output's precondition decided after the apply.** Once the round has applied, every root
+output's preconditions are read again, those the plan decided too, so that a provider whose result is
+not what it planned is caught. A false or unreadable one fails the run and is listed in the round's `check_failures`; the output keeps the
 value it had, and everything else the round did is recorded. A child module's output is read before
 anything that rests on it, and a false one cancels that: what reads the output, and what is only
 ordered after it, such as a `depends_on` naming the module or a provider block it configures.

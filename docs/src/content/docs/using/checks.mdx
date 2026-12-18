@@ -15,7 +15,7 @@ Drift says an object stopped matching its configuration. A check says an object 
 broken: an Argo CD Application gone Degraded, a certificate about to expire, an endpoint that stopped
 answering. The plan is empty in each case, so nothing else mentions it.
 
-A check is a Terraform® `check` block. Turf™ evaluates it in every run, as Terraform and OpenTofu® do.
+A check is a Terraform® `check` block. Turf™ evaluates it in every `up`, `plan` and `refresh`, as Terraform and OpenTofu® do.
 It can also evaluate it between runs, on an interval you set, and now, with the `check` tool. A check
 that keeps failing between runs reaches your agent as a `check_failed` notice. A check changes
 nothing: a failure is something to repair by your runbook, never a plan.
@@ -56,12 +56,13 @@ What a check can find:
 |---|---|
 | `pass` | Every assert is true. |
 | `fail` | An assert is false, or the provider refused the check's own data source. The messages say which. |
-| `error` | A condition is null or not a bool, or the data source's body does not evaluate: the configuration is wrong. |
+| `error` | A condition is null or not a bool, or the data source's body does not evaluate: the configuration is wrong. At plan it fails the plan; found after the apply, it fails the run. |
 | `unknown` | Nothing decided it yet. It is never a pass, and between runs a `reason` says why. |
 
 **`error_message` is what the agent and the console show.** Write it for the person following the
 runbook: what failed, and where to look. A message that reads a sensitive or ephemeral value is
-withheld. When the check's own data source fails, the message is the provider's first error, its
+withheld. When the provider refuses the check's own data source, a run's result carries the
+provider's full words; between runs, and in a notice, the message is the provider's first error, its
 summary alone.
 
 ## In a run
@@ -84,9 +85,11 @@ checks: { at: "plan", passed: 3, failed: 1,
 - **At the approval point**, when a check fails in the plan, the note names it. The plan reads a
   check against the values it plans, so the failure may be older than the change, or come from it. The
   note does not say which.
-- **A false check never fails a run.** It is a result, beside the round's warnings. A false
-  postcondition, a false output precondition, or a variable validation decided false after the apply
-  does fail the run, and is listed in `check_failures`.
+- **A false check never fails a run.** It is a result, beside the round's warnings. What does fail
+  the run after the apply is listed in `check_failures`: a variable validation decided false then, a
+  root output's precondition false or unreadable then, and a `check` block whose condition cannot be
+  evaluated then. A false postcondition at the apply fails its change instead, and shows in
+  `failures`.
 - **A clean plan stays clean.** A converged configuration plans nothing, and asks for no approval, even
   with a check that reads a data source of its own. When the round applies nothing, the plan's reading
   stands. After an apply, and for a plan approved by hand or applied from a planfile, the checks are
@@ -108,8 +111,8 @@ Other kinds of run:
 ## Between runs
 
 ```text
-drift({ workspace_alias, checks: 300 })
-→ outcome: configured, settings: { settle: 30, sweep: 86400, checks: 300 }
+drift({ workspace_alias, enabled: true, checks: 300 })
+→ outcome: configured, settings: { settle: 30, sweep: 86400, checks: 300 }, next: watch
 ```
 
 With the checks interval on, the engine evaluates every check of the workspace on that interval,
@@ -117,7 +120,7 @@ unattended. It is a [drift](/docs/using/drift/) setting, in seconds: at least 1,
 (30 days), and `0` turns it off, which is where it starts.
 
 - **Detection has to be on.** Like the other drift settings, `checks` is stored while detection is
-  off and takes effect when it is turned on. The sweep need not be on.
+  off (the call answers `stored`) and takes effect when it is turned on. The sweep need not be on.
 - **On a first deploy** pass it to the `up`: `drift: { checks: 300 }`. See
   [On a first deploy](/docs/using/drift/#on-a-first-deploy).
 - **It needs a [standing seal](/docs/concepts/drift/#what-the-engine-reads-with):** the configuration
@@ -187,8 +190,9 @@ the workspace. It evaluates them as an interval does, and changes nothing.
   [deadline](/docs/reference/server/#the-deadline). The evaluation goes on in the engine, and with
   detection on its results are filed. Fewer names answer sooner.
 - **It draws on no read budget.** Like a run, it is your own call.
-- **It belongs to the `plan` [tier](/docs/reference/server/#tiers)** and up, since it calls providers
-  with real credentials. A server at the `read` tier shows check notices through `status` and `watch`.
+- **It is listed at the `plan` and `full` [tiers](/docs/reference/server/#tiers),** since it calls
+  providers with real credentials. At `read` or `apply`, check notices show through `status` and
+  `watch`.
 
 ## Notices
 
