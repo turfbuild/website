@@ -261,8 +261,12 @@ drift:
 **A notice clears** at the check's first pass, between runs or in a run; a pass in a run names that
 run. It also clears as `gone` when the check instance is no longer declared (a removed `for_each`
 key, a deleted `check` block) or the workspace is destroyed, and as `off` when the checks interval is
-turned off. An `unknown` neither opens nor clears one. An acknowledged notice stays quiet while its
-check keeps failing, until the check passes and then fails twice again.
+turned off. An `unknown` neither opens nor clears one.
+
+**A check that keeps failing** keeps its one notice open, with its messages refreshed at each
+evaluation. `watch` reports it once: its cursor keeps the notice from waking the watch again, while
+`status` and the console's Drift tab show it until it clears. A check that passes and then fails
+twice again opens a new notice, and that one wakes the watch.
 
 **A scoped plan leaves checks out.** `plan` with `refresh_drift: true` reads what the open drift
 notices name. A `check_failed` address names no object to read, so it adds nothing.
