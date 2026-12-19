@@ -133,7 +133,7 @@ off, and the call changes the settings it names and leaves the rest as they stan
 | `settle` | Seconds an object marked as changed must be quiet before the engine reads it. The sweep's own reads do not wait for it. `0` takes the engine's default, 30. |
 | `sweep` | Seconds for one cycle over every managed object. `0` turns the sweep off, which is where it starts. |
 | `confirm` | `false` turns the confirming read off: every notice then stays `unconfirmed`, and the sweep, which is that read on a cycle, does not run. |
-| `checks` | Seconds between evaluations of the configuration's `check` blocks, from 1 to 2,592,000 (30 days). `0` turns them off, which is where they start. See [Checks](/docs/using/checks/#between-runs). |
+| `checks` | Seconds between evaluations of the configuration's `check` blocks, from 1 to 2,592,000 (30 days); 300 (five minutes) by default. `0`: no timer, and a run's end and `check` calls still evaluate them. See [Checks](/docs/using/checks/#between-runs). |
 
 The result's `outcome` says where detection stands:
 
@@ -446,7 +446,7 @@ address leaves its notice open. Turning detection off closes every open notice.
 | `settle` | Seconds of quiet before an object marked as changed is read; `0` takes the engine's 30. |
 | `sweep` | Seconds for one sweep cycle; `0` turns the sweep off. |
 | `confirm` | `false`: no confirming read, and no sweep. `true`, the default: a settled object is read against the standing seal. |
-| `checks` | Seconds between evaluations of the `check` blocks between runs, at least 1 and at most 2,592,000; `0` turns them off. A check failing twice, a settle window apart, opens a `check_failed` notice. See [Checks](/docs/using/checks/#between-runs). |
+| `checks` | Seconds between evaluations of the `check` blocks between runs, at least 1 and at most 2,592,000; 300 by default, `0` for no timer. A check failing twice, a settle window apart, opens a `check_failed` notice. See [Checks](/docs/using/checks/#between-runs). |
 | `sources` | The whole list of `{ source, provider }` entries, 128 at most, each binding one of the workspace's provider configurations (`kubernetes.east`), or one instance of a `for_each` block (`kubernetes.cluster["east"]`), to a registered [drift source](#hear-a-change-as-it-happens). `[]` clears it. An entry without `source` asks you to pick. |
 
 Name at least one of the six. `drift_sources` takes one argument, and reads only:

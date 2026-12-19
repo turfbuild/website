@@ -111,23 +111,27 @@ Other kinds of run:
 ## Between runs
 
 ```text
-drift({ workspace_alias, enabled: true, checks: 300 })
-→ outcome: configured, settings: { settle: 30, sweep: 86400, checks: 300 }, next: watch
+drift({ workspace_alias, enabled: true })
+→ outcome: configured, settings: { settle: 30, checks: 300 }, next: watch
 ```
 
-With the checks interval on, the engine evaluates every check of the workspace on that interval,
-unattended. It is a [drift](/docs/using/drift/) setting, in seconds: at least 1, at most 2,592,000
-(30 days), and `0` turns it off, which is where it starts.
+With [drift detection](/docs/using/drift/) on, the engine evaluates every check of the workspace
+between runs, unattended: every five minutes unless you set another cadence. Detection is the one
+switch for what Turf keeps after a run, drift and checks alike.
 
-- **Detection has to be on.** Like the other drift settings, `checks` is stored while detection is
-  off (the call answers `stored`) and takes effect when it is turned on. The sweep need not be on.
-- **On a first deploy** pass it to the `up`: `drift: { checks: 300 }`. See
+- **`checks` sets the cadence,** in seconds: at least 1, at most 2,592,000 (30 days). Like the other
+  drift settings, it is stored while detection is off (the call answers `stored`) and takes effect
+  when it is turned on. The sweep need not be on.
+- **`0` means no timer.** Checks are then evaluated only at a run's end and when the agent calls
+  `check`, and those evaluations still open and clear notices.
+- **On a first deploy** detection is turned on with the `up`'s `drift`, and checks come with it.
+  `drift: { checks: 60 }` sets another cadence. See
   [On a first deploy](/docs/using/drift/#on-a-first-deploy).
 - **It needs a [standing seal](/docs/concepts/drift/#what-the-engine-reads-with):** the configuration
   and variable values of the last `up` that converged. A check is evaluated against that
   configuration, so a check you add takes part from the next converged run.
-- **On or off is your choice.** The engine calls providers with its own credentials, with nobody
-  attached. The agent sets the interval only on your words, as it turns detection on.
+- **It calls your providers unattended,** with the engine's credentials, as drift's reads do. The
+  agent turns detection on only on your words.
 
 **A check is evaluated as a unit.** Every managed object its conditions name is read fresh from its
 provider, its own data source is read, and its asserts are decided over those reads together. An
@@ -208,7 +212,8 @@ A check that keeps failing between runs becomes a **`check_failed`** notice, in 
 - **Two failures in a row** open one, a `fail` or an `error` each, at least a settle window apart. A
   run's failure counts toward the two, but a notice opens only at an evaluation between runs. A first
   failure brings the second evaluation forward to one settle window later, rather than waiting for the
-  interval. It needs the checks interval on.
+  interval. With `checks` at `0` there is no second look: two evaluations you ask for, a settle window
+  apart, open it.
 - **One address per check instance,** such as `module.app["eu"].check.healthy`, so one instance
   passing never clears another's notice.
 - **The messages** are the check's own `error_message` text, as its author wrote it: up to three, 1 KiB
@@ -223,7 +228,7 @@ address, its instance keys dropped (`module.app["eu"].check.healthy` is `module.
 Where the reason names a drifted object, reverting it with `up` may be the repair.
 
 <Conversation>
-<User>Keep an eye on checkout's health between runs, every five minutes.</User>
+<User>Keep an eye on checkout's health between runs.</User>
 <Agent calls={['drift → configured', 'watch → waiting']}>
 
 The engine now evaluates this workspace's checks every five minutes, with drift detection on. A check
@@ -260,8 +265,8 @@ drift:
 
 **A notice clears** at the check's first pass, between runs or in a run; a pass in a run names that
 run. It also clears as `gone` when the check instance is no longer declared (a removed `for_each`
-key, a deleted `check` block) or the workspace is destroyed, and as `off` when the checks interval is
-turned off. An `unknown` neither opens nor clears one.
+key, a deleted `check` block) or the workspace is destroyed, and as `off` when detection is turned
+off. Setting `checks` to `0` closes nothing. An `unknown` neither opens nor clears one.
 
 **A check that keeps failing** keeps its one notice open, with its messages refreshed at each
 evaluation. `watch` reports it once: its cursor keeps the notice from waking the watch again, while
