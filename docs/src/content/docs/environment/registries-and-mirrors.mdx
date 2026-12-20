@@ -53,7 +53,9 @@ authenticate with a token for their host. Two ways:
   own for the installs a plan makes. Set it in both, or use the credentials file. An engine the server
   started gets no `TF_TOKEN_` variable, so for its installs the token must be in the credentials
   file. Naming it in `TURF_PROVIDER_ENV` does not help: the variables the server sends reach
-  providers, not the engine's own installs.
+  providers, not the engine's own installs. It does reach a `terraform_remote_state` read, which
+  runs as a provider does: see
+  [Another configuration's state](/docs/environment/where-credentials-are-read/#another-configurations-state).
 
 ```sh
 turf login app.terraform.io
