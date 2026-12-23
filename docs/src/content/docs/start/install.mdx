@@ -246,8 +246,8 @@ brew services restart turf          # if you run the service
 turf-mcp-server engine stop         # if a server started the engine
 ```
 After `engine stop`, the next call starts the new engine, and `turf-mcp-server engine status` says
-which version is running. In the other order, a server from before the upgrade that is still
-connected starts the old engine again.
+which version is running. Check it: after a patch release the new server uses a running engine of the
+old patch and says nothing.
   </TabItem>
   <TabItem label="One script">
 Run the script again. With Homebrew it upgrades as above. Without it, the script unpacks the new
@@ -258,8 +258,8 @@ Restart your agent's MCP connection first, so it runs the new server. Then stop 
 turf-mcp-server engine stop
 ```
 The next call starts the new engine, and `turf-mcp-server engine status` says which version is
-running. The order matters: a server from before the upgrade that is still connected starts the old
-engine again.
+running. Check it: after a patch release the new server uses a running engine of the old patch and
+says nothing.
   </TabItem>
 </Tabs>
 
