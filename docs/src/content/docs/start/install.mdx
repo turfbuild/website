@@ -219,30 +219,47 @@ the engine's environment turns it off; another loopback address moves it. More i
 
 <Tabs syncKey="install">
   <TabItem label="npx">
-There is nothing to run. An entry that names no version asks npm at every start, so a new release is
-installed the next time your client starts the server. That start is slow again, about half a minute.
+There is nothing to install by hand. An entry that names no version asks npm at every start, so a new
+release is installed the next time your client starts the server. That start is slow again, about half
+a minute.
 
-The engine that is running stays the old one until it is stopped. Stop it, and the next call starts
-the new one:
+Reconnect Turf in your agent first, so it runs the new server. The engine that is running stays the
+old one until it is stopped. Stop it, and the next call starts the new one:
 ```sh
 npx -y @turfbuild/turf-mcp-server engine stop
 ```
-After a patch release the server keeps using the running engine and says nothing. Only across a minor
-release, such as 1.5 to 1.6, does it refuse the older engine and name this remedy.
+After that call, `npx -y @turfbuild/turf-mcp-server engine status` says which version is running.
+
+The order matters. A server from before the upgrade that is still connected starts the old engine
+again. And after a patch release the new server keeps using the running engine and says nothing: only
+across a minor release, such as 1.5 to 1.6, does it refuse the older engine and name this remedy.
 
 To hold a version, pin it in the entry: `@turfbuild/turf-mcp-server@1.5.0`.
   </TabItem>
   <TabItem label="Homebrew">
 ```sh
 brew upgrade turfbuild/tap/turf
+```
+Restart your agent's MCP connection first, so it runs the new server. Then restart the engine:
+```sh
 brew services restart turf          # if you run the service
 turf-mcp-server engine stop         # if a server started the engine
 ```
-Then restart your agent's MCP connection. After `engine stop`, the next call starts the new engine.
+After `engine stop`, the next call starts the new engine, and `turf-mcp-server engine status` says
+which version is running. Check it: after a patch release the new server uses a running engine of the
+old patch and says nothing.
   </TabItem>
   <TabItem label="One script">
 Run the script again. With Homebrew it upgrades as above. Without it, the script unpacks the new
-release and says what to restart. Then restart your agent's MCP connection.
+release.
+
+Restart your agent's MCP connection first, so it runs the new server. Then stop the engine:
+```sh
+turf-mcp-server engine stop
+```
+The next call starts the new engine, and `turf-mcp-server engine status` says which version is
+running. Check it: after a patch release the new server uses a running engine of the old patch and
+says nothing.
   </TabItem>
 </Tabs>
 
