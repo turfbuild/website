@@ -251,7 +251,15 @@ connected starts the old engine again.
   </TabItem>
   <TabItem label="One script">
 Run the script again. With Homebrew it upgrades as above. Without it, the script unpacks the new
-release and says what to restart: restart your agent's MCP connection first, then the engine.
+release.
+
+Restart your agent's MCP connection first, so it runs the new server. Then stop the engine:
+```sh
+turf-mcp-server engine stop
+```
+The next call starts the new engine, and `turf-mcp-server engine status` says which version is
+running. The order matters: a server from before the upgrade that is still connected starts the old
+engine again.
   </TabItem>
 </Tabs>
 
