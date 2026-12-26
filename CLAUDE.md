@@ -514,8 +514,10 @@ and the docs table drops it, leaving two refused constructs.
 copied exactly, and only the layout is the site's. When the engine's telemetry schema changes, the
 doc changes first and this page second. It is a disclosure, so it names restate-server and the
 `restate_version` field as the engine reports them, the one site page where Restate is named
-(launch plan §4.2, decided 2026-10-16). It promises no retention period, because Scarf's terms
-and DPA set none.
+(launch plan §4.2, decided 2026-10-16). Turf LLC's own copy of the
+events is kept 24 months, a promise `turfbuild/turf-telemetry` keeps with a storage expiry
+(`retention_days`): change both together. The page promises no period for Scarf's copy, because
+Scarf's terms and DPA set none.
 
 **The license terms have a single source** (since release 1.5, 2026-11-23). From 1.5 Turf ships
 under the Turf Community Edition License 1.0, a public cover page on the Common Paper Software
