@@ -6,14 +6,14 @@ sidebar:
 ---
 
 Every round has an approval point, and `apply` with the plan's digest is the approval, of that plan and
-no other. Nothing runs off-plan. The question is who says yes, and Turf™ answers it with a rule the
-server hands every agent.
+no other. Nothing runs off-plan. The question is who says yes. Turf™ answers it with defaults the
+server hands every agent, and your own instructions decide over them.
 
 ## Who approves
 
 **The agent approves a low-risk plan itself.** Low-risk means all of: creates and in-place updates
 only; no replace; no delete of anything holding data or state; no IAM or network-exposure change; no
-warning the agent cannot explain; and you have not asked to be consulted. The last plan of the first run, a
+warning the agent cannot explain. The last plan of the first run, a
 single create, is the shape of it. The agent still tells you what it approved.
 
 **Everything else comes to you.** The agent presents the plan (the counts, each address with its
@@ -33,6 +33,20 @@ to stop managing the object and leave it running (a `removed` block with `destro
 already trust; the turf-examples recordings never use it for a plan a viewer should read.
 
 Every round is its own decision. Approving round 1 says nothing about round 2.
+
+## Your instructions decide
+
+The rules above are defaults. Your own instructions to the agent override them, stricter or looser:
+a rule in the project's `AGENTS.md` or `CLAUDE.md`, or what you tell the agent in the conversation.
+For example:
+
+```markdown
+- Ask me before applying any plan in `prod/`.
+- A replace in `staging/` needs no yes from me.
+```
+
+When the agent applies a plan without asking, it names the rule that allowed it: the default, or
+yours. Another agent's answer is not your yes unless your instructions say it is.
 
 ## Drift
 
@@ -62,6 +76,31 @@ it), `unneeded` (nothing to consent to) or `planfile` (applied from a sealed pla
 approved what after the run's own record has expired. The approval is of a digest, so a plan that
 changed cannot be applied with an old yes: if the configuration changes between `plan` and `apply`,
 the run ends `stale` and nothing is applied.
+
+## In an organization
+
+Who approves can be set for everyone, not only in one conversation.
+
+**The server.** A server's [tier](/docs/reference/server/#tiers) bounds what any agent can do with
+it, in every client. At the `plan` tier every run ends `planned` with a
+[planfile](/docs/using/planfiles/), and the apply happens elsewhere: in CI, or by a person with an
+`apply`-tier server. To set it for everyone who uses the Turf plugin, publish your own copy of the
+plugin (its files are MIT) with `TURF_TIER` in the server's `env`, and make it a required plugin
+for your organization.
+
+**The configuration.** [Turf actions](/docs/concepts/turf-actions/) and the checks below ride with
+the configuration, so they run however a plan was approved.
+
+**Claude Code.** Managed settings apply to every user on a machine:
+
+- A `permissions.ask` rule for `mcp__plugin_turf_turf__apply` (`mcp__turf__apply` for a server
+  added with `claude mcp add`) makes Claude Code ask before every `apply` call, so the yes comes
+  from the person, through the client.
+- A managed `CLAUDE.md` adds standing instructions, such as "present every Turf plan before you
+  apply it".
+
+See Claude Code's [managed settings](https://code.claude.com/docs/en/managed-settings) and
+[permissions](https://code.claude.com/docs/en/permissions).
 
 ## Checks before the yes
 
