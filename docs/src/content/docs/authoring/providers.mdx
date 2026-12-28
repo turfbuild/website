@@ -257,5 +257,13 @@ To put a literal `${` in a value, escape it as `$${`.
 A delete runs through the configuration the object was created behind: the block evaluated against
 prior state, not the one the plan is moving toward. When a kubernetes provider reads a cluster the
 plan replaces, the engine evaluates the block a second time and routes each delete through the old
-cluster. Nothing needs declaring for that. Whether the contents *follow* a replaced host does: see
+cluster. Nothing needs declaring for that.
+
+A provider block that reads an ephemeral resource, such as a password from a vault, is configured at
+apply instead, so its deletes use the configuration that apply comes to. When no resource uses such a
+block any more, `up` still opens the secret and deletes the last object. It refuses to while something
+the block depends on also changes, moves, has drifted or is tainted, since the delete could then reach
+the wrong place. The message says what to do first.
+
+Whether the contents *follow* a replaced host does: see
 [Host replacement](/docs/authoring/lifecycle/#host-replacement).

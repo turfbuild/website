@@ -26,7 +26,6 @@ something.
 | Provisioners (also in `removed` blocks) and `connection` blocks | A provider action bound to the event (`action_trigger`, such as the `local` provider's `local_command`), or a turf action. |
 | `enabled` on module calls, resources, data sources or ephemeral resources | `count = var.enabled ? 1 : 0`. |
 | Provider blocks in child modules (a legacy module shape) | The module declares `configuration_aliases`; the root declares the provider blocks and passes them in the call's `providers = { … }`. For a registry module that declares its own, pick a version without, or vendor it under the configuration directory and change it, with your say-so. |
-| `count` or `for_each` on an ephemeral resource | One ephemeral resource per instance. |
 | The `cloud` block | A `backend "remote"` for state storage and locking, with the workspace's execution mode `local`. |
 | Test files (`*.tftest.hcl`) in the configuration directory | Keep them out of the directory Turf plans; run them with `tofu test`. |
 | In a deployment file (`*.tfdeploy.hcl`): `deployment` blocks and the rest of the Terraform Stacks format | Only `identity_token` blocks are read. A workspace stands where a deployment did: its inputs are variable values, and a token is bound when the workspace is opened. See [The deployment file](/docs/authoring/deployment-file/). |
