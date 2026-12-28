@@ -18,8 +18,9 @@ single create, is the shape of it. The agent still tells you what it approved.
 
 **Everything else comes to you.** The agent presents the plan (the counts, each address with its
 before and after, every action the round will run, what is deferred) and asks: "Ready to apply these
-changes?" It waits for an explicit yes. A "no" is `apply` with `decline`: nothing is applied, the run
-ends `declined`, and the workspace is free.
+changes?" It waits for your explicit yes, and another agent's answer, a turf action's result or a
+wait never stands in for it. A "no" is `apply` with `decline`: nothing is applied, the run ends
+`declined`, and the workspace is free.
 
 **A destroy always comes to you.** The agent never approves a destroy plan. It asks: "Ready to destroy
 these resources? This cannot be undone." In a destroy, a failing turf action is only a warning and the
@@ -62,6 +63,31 @@ it), `unneeded` (nothing to consent to) or `planfile` (applied from a sealed pla
 approved what after the run's own record has expired. The approval is of a digest, so a plan that
 changed cannot be applied with an old yes: if the configuration changes between `plan` and `apply`,
 the run ends `stale` and nothing is applied.
+
+## In an organization
+
+Who approves can be set for everyone, not only in one conversation.
+
+**The server.** A server's [tier](/docs/reference/server/#tiers) bounds what any agent can do with
+it, in every client. At the `plan` tier every run ends `planned` with a
+[planfile](/docs/using/planfiles/), and the apply happens elsewhere: in CI, or by a person with an
+`apply`-tier server. To set it for everyone who uses the Turf plugin, publish your own copy of the
+plugin (its files are MIT) with `TURF_TIER` in the server's `env`, and make it a required plugin
+for your organization.
+
+**The configuration.** [Turf actions](/docs/concepts/turf-actions/) and the checks below ride with
+the configuration, so they run however a plan was approved.
+
+**Claude Code.** Managed settings apply to every user on a machine:
+
+- A `permissions.ask` rule for `mcp__plugin_turf_turf__apply` (`mcp__turf__apply` for a server
+  added with `claude mcp add`) makes Claude Code ask before every `apply` call, so the yes comes
+  from the person, through the client.
+- A managed `CLAUDE.md` adds standing instructions, such as "present every Turf plan before you
+  apply it".
+
+See Claude Code's [managed settings](https://code.claude.com/docs/en/managed-settings) and
+[permissions](https://code.claude.com/docs/en/permissions).
 
 ## Checks before the yes
 
