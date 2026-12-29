@@ -371,7 +371,7 @@ resource "kubernetes_manifest" "web" {
 | `awaiting_plan` | The round waits at its plan gate: nothing planned yet. | `plan` with `convergence_id`. |
 | `awaiting_approval` | Paused at an approval point. | Review the plan; `apply` with its digest, or decline; or edit and `up` again. |
 | `awaiting_actions` | The apply waits on turf actions (`action_requests`). | Perform them; `apply` with `action_results`. |
-| `planning`, `applying` | Returned at the server's deadline (`ended: false`); the run goes on in the engine. | `plan` or `apply` with `convergence_id`, as `next` says; `cancel` stops it. |
+| `planning`, `applying` | Not over (`ended: false`): the call returned at the server's deadline or, applying, because something landed or failed. The run goes on in the engine. | `plan` or `apply` with `convergence_id`, as `next` says; `cancel` stops it. |
 | `converged` | Done: nothing left deferred. | `output`; report. |
 | `failed` | A change or an action failed, or the round ended before applying. | Read `rounds[].failures`, `.actions`, `.error`; fix the cause; `up` again. |
 | `stalled` | A round applied nothing and still defers. | Read the deferrals; change the configuration or the values; `up` again. |

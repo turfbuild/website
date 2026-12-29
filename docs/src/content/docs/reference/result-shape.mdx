@@ -27,13 +27,15 @@ Three fields say where the convergence stands. Every result carries them.
 
 | Field | Meaning |
 |---|---|
-| `outcome` | Where the convergence stands: a stop it waits at (`awaiting_plan`, `awaiting_approval`, `awaiting_actions`), a stage it was running when the call returned at the server's deadline (`planning`, `applying`), or how it ended. |
+| `outcome` | Where the convergence stands: a stop it waits at (`awaiting_plan`, `awaiting_approval`, `awaiting_actions`), a stage it was running when the call returned (`planning`, `applying`), or how it ended. |
 | `ended` | `true` when `outcome` is an ending. `false` at a stop, at a stage, and at `detached`. |
 | `next` | The call that continues from here: `{ tool, args }`, the tool and its arguments. Absent when nothing continues it. |
 | `note` | What the agent should know beyond the fields: the guidance for the stage, led by anything this call has to say about it. A superseded convergence, a plan vended anew after a takeover, and the console link are reported here. |
 
 A call that reaches the server's [deadline](/docs/reference/server/#the-deadline) returns `planning` or
-`applying` with `ended: false`, and the convergence goes on in the engine. Calling `next` follows it.
+`applying` with `ended: false`, and the convergence goes on in the engine. Calling `next` follows it. An
+`apply` also returns `applying` about 20 seconds in when something landed or failed, unless the server's
+deadline is set longer than the default. [`progress`](#progress) says what landed.
 
 The other top-level fields:
 
@@ -50,6 +52,7 @@ The other top-level fields:
 | `refresh_scope` | On the result of a `plan` call that scoped its round's refresh: the addresses read, and as `skipped` how many rows were planned unread. See [A scoped refresh](/docs/using/refresh/#a-scoped-refresh). |
 | `action_requests` | At `awaiting_actions`, every turf action waiting on the agent. See [Turf action requests](#turf-action-requests). |
 | `refused` | The action results an `apply` sent that were not taken, each with the reason. Those requests stay open. |
+| `progress` | How far a round's apply is. See [Progress](#progress). |
 | `rounds` | Every round so far. See [Rounds](#rounds). |
 | `outputs` | `finalized`: the root outputs the last round finalized. `carried`: the ones carried forward because what they read is still deferred. Names only; `output` reads the values. |
 | `cancelling` | A cancel was asked, and the convergence is finishing what is in flight before it ends. |
@@ -66,7 +69,7 @@ A zero count is left out.
 
 | Field | Meaning |
 |---|---|
-| `uri` | The round's plan resource: the OpenTofu® JSON plan, exactly as `tofu show -json` prints it, sensitive values redacted. `show` reads it. `?show_sensitive=true` reads the clear bytes that `digest` hashes. |
+| `uri` | The round's plan resource: the OpenTofu® JSON plan, exactly as `tofu show -json` prints it, sensitive values redacted. `show` with `full: true` reads it; without, `show` gives a compact view of it. `?show_sensitive=true` reads the clear bytes that `digest` hashes. |
 | `digest` | `sha256:` and the hex digest of the plan document. `apply` names it to approve this plan and no other. |
 | `add`, `change`, `destroy` | Instances created, updated in place, deleted. |
 | `replace` | Replacements, each also counted in `add` and `destroy`. |
@@ -121,7 +124,7 @@ the workspace free. The result carries `planfile`, and `plan` beside it as at an
 | Field | Meaning |
 |---|---|
 | `ref` | The planfile's name: the planned round's id. `apply` and `show` take it. |
-| `digest` | The digest of the plan document, the bytes `show({ planfile })` reads with `show_sensitive`. It equals `plan.digest`, and it is what `apply` names as the approval. |
+| `digest` | The digest of the plan document, the bytes `show({ planfile, full: true })` reads with `show_sensitive`. It equals `plan.digest`, and it is what `apply` names as the approval. |
 | `expires_at` | When the engine lets the planfile go: its retention, 24 hours by default. |
 
 `apply({ workspace_alias, planfile, plan_digest })` applies it later, from this server or another that
@@ -153,6 +156,24 @@ When an apply reaches a turf action, it stops at `awaiting_actions` with every o
 `apply` with `action_results`, one result per key and all at once, answers them. A result the engine
 cannot take comes back under `refused`, and only that request stays open. See
 [Turf actions](/docs/reference/skills/deployment/turf-actions/).
+
+## Progress
+
+At `applying` and `awaiting_actions`, `progress` says how far the round's apply is. The first result after
+the apply ends carries it too, when something landed that no result has named yet.
+
+| Field | Meaning |
+|---|---|
+| `round` | The round it is about. |
+| `done`, `total` | Addresses finished, and addresses the round changes, reads or runs an action at. A replace is one address here and two in `rounds[].applied`. |
+| `landed` | What finished since the last result, each address once. An action is counted in `done` and not named here. |
+| `running` | What is under way now, actions included. |
+| `failed` | Everything that failed so far. `rounds[].failures` has the messages. |
+| `skipped` | How many addresses will not be reached, because something they wait on failed or the run was cancelled. |
+
+A list names at most 20 addresses and counts the rest, as `landed_omitted`, `running_omitted` and
+`failed_omitted`. When the server restarts during an apply, what had already landed is counted in `done` and
+not named again.
 
 ## Rounds
 

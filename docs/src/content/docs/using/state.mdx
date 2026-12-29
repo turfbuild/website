@@ -70,13 +70,18 @@ cd path/to/config && turf exec "show me the outputs"
 
 ## How it works
 
-**`show`** prints a plan or the state as the OpenTofu® machine-readable document (`tofu show -json`):
+**`show`** prints a plan or the state:
 
 - a round's plan (the default): the round waiting at its approval point, or else the latest, or any
   round by `convergence_id` and `round`. It is the document the engine captured as the round sealed,
   so it reads the same after the round applies, for as long as the engine keeps the round;
-- a planfile's document, by `planfile`;
-- the workspace's state, with `what: "state"`.
+- a planfile's plan, by `planfile`;
+- the workspace's state, with `what: "state"`, as `tofu show -json` prints it.
+
+A plan prints as a compact view: each change with only the attributes that change, drift, output
+changes, turf actions, and what is deferred and why. Long values are cut around the first difference.
+`address` prints the rows you name whole. `full: true` prints the OpenTofu® machine-readable document
+(`tofu show -json`), which is what a policy tool reads.
 
 **`output`** reads the root output values the last apply recorded (`tofu output -json`), all of them
 or one by `name`. A module's outputs are not kept: to keep one, the configuration exposes it as a root
@@ -105,7 +110,9 @@ stale.
 | | `convergence_id` | For a plan: the run (default: the one holding the workspace). |
 | | `round` | For a plan: the round (default: the one at its approval point, else the latest). |
 | | `planfile` | For a plan: a planfile's ref; `convergence_id` and `round` are then not read. |
-| | `show_sensitive` | Print sensitive values in the clear. A plan read so is the document `plan.digest` hashes. |
+| | `full` | For a plan: the whole document, as `tofu show -json` prints it, in place of the compact view. |
+| | `address` | For a plan: the resource instances to print whole. |
+| | `show_sensitive` | Print sensitive values in the clear. A plan read so with `full` is the document `plan.digest` hashes. |
 | `output` | `name` | One output (default: every output). |
 | | `show_sensitive` | Print a sensitive output's value. |
 | `state_list` | `include_values` | Include each resource's attribute values. |
@@ -118,5 +125,5 @@ Every one also takes `workspace_alias`; omit it for the default workspace.
 
 - [Refresh state](/docs/using/refresh/): bring state up to date with the world.
 - [Import existing objects](/docs/using/import/)
-- [Policy checks on a plan](/docs/using/policy/): what to do with `show`'s document.
+- [Policy checks on a plan](/docs/using/policy/): what to do with `show`'s full document.
 - [Plan now, apply later](/docs/using/planfiles/)
