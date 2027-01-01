@@ -33,9 +33,8 @@ Three fields say where the convergence stands. Every result carries them.
 | `note` | What the agent should know beyond the fields: the guidance for the stage, led by anything this call has to say about it. A superseded convergence, a plan vended anew after a takeover, and the console link are reported here. |
 
 A call that reaches the server's [deadline](/docs/reference/server/#the-deadline) returns `planning` or
-`applying` with `ended: false`, and the convergence goes on in the engine. Calling `next` follows it. An
-`apply` also returns `applying` about 20 seconds in when something landed or failed, unless the server's
-deadline is set longer than the default. [`progress`](#progress) says what landed.
+`applying` with `ended: false`, and the convergence goes on in the engine. Calling `next` follows it.
+While a round applies, [`progress`](#progress) says what landed.
 
 The other top-level fields:
 
@@ -75,6 +74,7 @@ A zero count is left out.
 | `replace` | Replacements, each also counted in `add` and `destroy`. |
 | `import` | Objects the plan adopts into state, by `import` blocks or the `import` tool. |
 | `forget` | Objects dropped from state and left running. |
+| `moved` | Objects a `moved` block, or a changed `count`, gives another address. |
 | `read` | Data-source reads moved to apply. |
 | `deferred` | Changes waiting for a later round, a module call deferred whole included. Above zero, another round follows. |
 | `drift` | Objects the refresh found changed outside Turf: the engine's count. It leaves out rows that differ only in a null collection against an empty one, which the document's `resource_drift` still lists, and the note says so when the two differ. |

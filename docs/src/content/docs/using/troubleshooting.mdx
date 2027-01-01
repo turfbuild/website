@@ -396,7 +396,7 @@ Each `rounds[]` entry counts `planned` (no-ops and deferrals included), `deferre
 | `Resource instance cannot be destroyed` | `prevent_destroy` doing its job: the plan wanted to destroy that instance. Never disable the flag or remove its block without the owner's say-so. |
 | `Unsupported attribute`, `… references …, which this configuration does not declare` | A typo, or a module output the module does not declare: read the module's `output` blocks. |
 | A required variable has no value | Pass it as `var`, or ask the user. |
-| `lineage … is bound to backend … and this open arrives from a different backend` | The backend moved: open again with `reconfigure`. See [Workspaces and backends](/docs/using/workspaces/). |
+| `lineage … is bound to backend … and this open arrives from a different backend` | If the state really moved to another backend, open again with `reconfigure`. If this statefile is a copy, or the stack name is another project's, don't: `reconfigure` takes that project's workspace over and locks it out. Give the copy a new lineage, or choose another name. See [Workspaces and backends](/docs/using/workspaces/). |
 
 ## Related
 

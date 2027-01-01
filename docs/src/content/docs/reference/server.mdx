@@ -222,8 +222,6 @@ Publishing a package, the rules for one, and its credentials:
 `refresh`, `import`, `invoke`, `plan`, `apply`, `cancel`) runs. At the deadline the call returns the stage
 the convergence is at, `planning` or `applying`, with `ended: false` and `next` naming the call that
 follows. The convergence goes on in the engine. See [Result shape](/docs/reference/result-shape/).
-At the default or below it, an `apply` also returns about 20 seconds in when something landed or failed. A
-longer deadline turns that off, for a client that asks a person to approve each call.
 
 The default sits under the MCP TypeScript SDK's 60-second request timeout. A client with no cap of its
 own can set it longer. `0` disables it. A `TURF_DEADLINE` that does not read as a duration (`55s`, `5m`

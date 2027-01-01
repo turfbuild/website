@@ -107,8 +107,7 @@ ends `cancelled`. A cancel still finishing at the server's deadline returns with
 
 **The server's deadline.** Every call returns within it. A long plan or apply comes back `planning` or
 `applying` with `ended: false`: the run goes on in the engine, and `next` names the call that follows
-it. At the default deadline an apply also comes back `applying` sooner, about 20 seconds in, when
-something landed or failed. Its `progress` says what landed, what is running and how much is left.
+it. An apply's `progress` says what landed, what is running and how much is left.
 
 **`rounds[].approval`** records how each round's plan came to be applied: `asked`, `unneeded` (nothing
 to consent to) or `planfile`.
