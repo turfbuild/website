@@ -90,8 +90,8 @@ result carries:
 
 A plan-only run is one round. What it defers stays deferred: the next plan is another `plan_only` run.
 
-**Reviewing one.** `show` with `planfile` reads the document, sensitive values redacted. Hand it to your
-policy tools as you would a waiting plan. The approval rule is the same: the agent approves only a
+**Reviewing one.** `show` with `planfile` gives the plan's compact view, sensitive values redacted. Hand
+your policy tools the full document (`full: true`), as you would for a waiting plan. The approval rule is the same: the agent approves only a
 low-risk plan itself, and consults you on anything else, always on a destroy plan.
 
 **Applying one.** `apply` with `workspace_alias`, `planfile` and `plan_digest` is the approval, of

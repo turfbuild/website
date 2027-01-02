@@ -372,7 +372,7 @@ resource "kubernetes_manifest" "web" {
 | `awaiting_plan` | The round waits at its plan gate: nothing planned yet. | `plan` with `convergence_id`. |
 | `awaiting_approval` | Paused at an approval point. | Review the plan; `apply` with its digest, or decline; or edit and `up` again. |
 | `awaiting_actions` | The apply waits on turf actions (`action_requests`). | Perform them; `apply` with `action_results`. |
-| `planning`, `applying` | Returned at the server's deadline (`ended: false`); the run goes on in the engine. | `plan` or `apply` with `convergence_id`, as `next` says; `cancel` stops it. |
+| `planning`, `applying` | Not over (`ended: false`): the call returned at the server's deadline or, applying, because something landed or failed. The run goes on in the engine. | `plan` or `apply` with `convergence_id`, as `next` says; `cancel` stops it. |
 | `converged` | Done: nothing left deferred. | `output`; report. |
 | `failed` | A change or an action failed, or the round ended before applying. | Read `rounds[].failures`, `.actions`, `.error`; fix the cause; `up` again. |
 | `stalled` | A round applied nothing and still defers. | Read the deferrals; change the configuration or the values; `up` again. |
@@ -397,7 +397,7 @@ Each `rounds[]` entry counts `planned` (no-ops and deferrals included), `deferre
 | `Resource instance cannot be destroyed` | `prevent_destroy` doing its job: the plan wanted to destroy that instance. Never disable the flag or remove its block without the owner's say-so. |
 | `Unsupported attribute`, `… references …, which this configuration does not declare` | A typo, or a module output the module does not declare: read the module's `output` blocks. |
 | A required variable has no value | Pass it as `var`, or ask the user. |
-| `lineage … is bound to backend … and this open arrives from a different backend` | The backend moved: open again with `reconfigure`. See [Workspaces and backends](/docs/using/workspaces/). |
+| `lineage … is bound to backend … and this open arrives from a different backend` | If the state really moved to another backend, open again with `reconfigure`. If this statefile is a copy, or the stack name is another project's, don't: `reconfigure` takes that project's workspace over and locks it out. Give the copy a new lineage, or choose another name. See [Workspaces and backends](/docs/using/workspaces/). |
 
 ## Related
 

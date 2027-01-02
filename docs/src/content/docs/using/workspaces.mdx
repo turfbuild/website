@@ -120,8 +120,8 @@ storage and locking only: point it at a workspace whose execution mode is `local
 **Moving a backend.** The engine records which backend each workspace's state lives in. An open that
 reaches the same state through a different backend is refused at the next plan ("lineage … is bound to
 backend … and this open arrives from a different backend"). When the move is deliberate, open again with
-`reconfigure: true`, as `tofu init -reconfigure`. A statefile copied to a second backend is refused
-regardless: it needs a new lineage.
+`reconfigure: true`, as `tofu init -reconfigure`. Never do that for a copied statefile: the copy takes
+the original's workspace over, and the original is then refused. Give the copy a new lineage instead.
 
 **Where a named workspace's state lands.** A backend's `path` addresses the default workspace only.
 Every other name is stored under the configuration directory, at
@@ -143,7 +143,12 @@ state:
 Without a name a workspace is known by its lineage, as before. A workspace already applied without a
 name takes the name at its next `up`, once, and is opened under it from then on. Its drift settings
 are set again after that, and a trust policy that named its lineage is rewritten for the name. Your
-agent tells you before it names a stack that has state, and it never makes a name up.
+agent tells you before it names a stack that has state.
+
+For a configuration with nothing applied yet, your agent suggests its directory's name and uses it only
+if you agree. A name belongs to one configuration on the whole engine, so two directories called `prod`
+need two names. Give the name again in each session: no file holds it, and opened without it the
+workspace gets a second record in the engine, without the first one's history.
 
 **Bind identity tokens at `open`.** When the configuration declares identity tokens, `init` lists
 them, and `open` binds each to the variable a provider block reads it from (`identity_tokens`: the

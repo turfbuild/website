@@ -34,7 +34,7 @@ auto-apply turned off on every workspace. State held there can be downloaded aga
 | Workspace variables | Yours to bring: a `.tfvars` file, `TF_VAR_` variables, or a var file outside the configuration for secrets. |
 | Environment variables for providers | Named for the server to send. See [Send a variable to providers](/docs/environment/provider-environment/). |
 | Dynamic provider credentials | An identity token: the engine mints a short-lived token for each plan and each apply, and your cloud's trust policy names the engine's issuer in place of the platform's. See [Sign in with an identity token](/docs/environment/workload-identity/). |
-| OPA policies | The same rego, with the plan at `input.tfplan`, not `input.plan`. |
+| OPA policies | The same rego, with the plan (`show` with `full: true`) at `input.tfplan`, not `input.plan`. |
 | Sentinel policies | Do not carry. Write the rule in rego. |
 | Modules in the private registry | Keep their source and need the host's token, for as long as you keep the organization. Turf hosts no registry: git and `oci://` sources are the alternatives. |
 | Stacks (`.tfcomponent.hcl`, `.tfdeploy.hcl`) | Not read. |

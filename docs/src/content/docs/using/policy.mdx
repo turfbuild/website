@@ -1,6 +1,6 @@
 ---
 title: Policy checks on a plan
-description: "Check each plan against policy before approval: show's document as input.tfplan to OPA or conftest, where a deny means do not apply. Scan providers first."
+description: "Check each plan against policy before approval: show's full document as input.tfplan to OPA or conftest, where a deny means do not apply. Scan providers first."
 sidebar:
   order: 13
 ---
@@ -100,8 +100,10 @@ mcps:
 ## How it works
 
 **The document.** `plan.uri` is the round's plan resource: the `tofu show -json` document, sensitive
-values redacted. `show` reads it. Pass `show_sensitive: true` only if a policy reads a secret: the
-secret then enters the conversation. The rules read `input.tfplan`, so the input is the document under
+values redacted. `show` with `full: true` reads it. By default `show` gives a compact view for
+reading, which names its rows `changes` and is no input for a policy: a rule that looks for
+`resource_changes` finds nothing there to deny. Pass `show_sensitive: true` only if a policy reads a
+secret: the secret then enters the conversation. The rules read `input.tfplan`, so the input is the document under
 a `tfplan` key:
 
 ```json
@@ -153,7 +155,7 @@ Scalr MCP server, and evaluates the rego with the OPA MCP server, before the age
 1. `scalr_list_policy_groups`, then `scalr_get_policy_group`: each policy's name, its enforcement
    level, and the group's VCS repository. Scalr returns the definition, never the rego itself.
 2. Read each policy's `.rego` from that repository.
-3. `show` the plan.
+3. `show` the plan with `full: true`.
 4. `opa_rego_eval` with the rego inline and `input = { "tfplan": <plan> }`.
 5. Withhold `apply` according to each policy's level.
 
