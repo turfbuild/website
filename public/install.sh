@@ -416,6 +416,18 @@ engine_up() {
     printf '%s\n' "$_st" | grep -q '^version .*(this server:'
 }
 
+# old_engine_note: an engine of another release was running when this one was
+# installed. A minor release refuses it; a patch uses it without a word, so the
+# steps the caller prints after this end with a check of the version.
+old_engine_note() {
+  say "The engine was running, and it is still the old release until it restarts."
+  say "Across a minor release this Turf refuses it, and restarting it stops any rollout"
+  say "still on it, so finish or cancel a rollout waiting for approval first. After a"
+  say "patch release this Turf uses it and says nothing. The release notes' \"Before you"
+  say "upgrade\" says what else to do first. Then, in this order:"
+  say "  1. Reconnect Turf in your agent, so it runs the new server."
+}
+
 # The first start sets up restate-server's store, which can take a minute.
 wait_engine() {
   _i=0
@@ -489,9 +501,9 @@ install_brew() {
     say "Start the engine when you're ready (and at every login from then on):"
     say "  brew services start turf"
   elif [ "$_running" = 1 ] && [ "$_before" != "$_after" ]; then
-    say "The engine was running, and this Turf refuses it until it restarts: finish or"
-    say "cancel any rollout waiting for approval, then"
-    say "  brew services restart turf"
+    old_engine_note
+    say "  2. Restart the engine: brew services restart turf"
+    say "  3. Check the version: turf-mcp-server engine status"
   elif [ "$_running" = 1 ]; then
     say "The engine is running. \`turf-mcp-server engine status\` says where."
     if [ -n "$telemetry_off" ]; then
@@ -618,7 +630,8 @@ install_archive() {
     "$_home"/*) if [ ! -d "$_home" ]; then mkdir -p "$(dirname "$_home")" && mkdir -m 700 "$_home"; fi ;;
   esac
   mkdir -p "$dir"
-  # An engine of another release keeps running, but the new binaries refuse it.
+  # An engine of another release keeps running: the new binaries refuse it
+  # across a minor release, and use it after a patch.
   _was_running=0 _running_version=''
   if [ -x "$dir/turf-mcp-server" ] && engine_running "$dir/turf-mcp-server"; then
     _was_running=1
@@ -677,9 +690,11 @@ install_archive() {
       say "It applies the telemetry setting when it restarts."
     fi
   elif [ "$_was_running" = 1 ]; then
-    say "The engine was running, and this Turf refuses it until it restarts: finish or"
-    say "cancel any rollout waiting for approval, then stop \`turf-mcp-server engine run\`"
-    say "and start it again."
+    old_engine_note
+    say "  2. Restart the engine: stop \`turf-mcp-server engine run\` and start it again."
+    say "     For one a server started: turf-mcp-server engine stop, and the next call"
+    say "     starts it."
+    say "  3. Check the version: turf-mcp-server engine status"
   else
     say "Start the engine in a terminal, and leave it running:"
     say "  turf-mcp-server engine run"
