@@ -40,8 +40,10 @@ auto-apply turned off on every workspace. State held there can be downloaded aga
 | Stacks (`.tfcomponent.hcl`, `.tfdeploy.hcl`) | Not read. |
 | VCS-driven runs, the run queue, teams | No counterpart. A run starts where your agent or your pipeline starts it, and Turf has no hosted organization. |
 
-A configuration that reads another workspace's outputs through `terraform_remote_state` needs an
-edit: that data source is not available yet. Pass the values in as variables.
+A configuration that reads another workspace's outputs through `terraform_remote_state` works
+unchanged. The read runs in the engine with a provider's credentials, so a `turf login` token works
+for a `remote` backend: see
+[Another configuration's state](/docs/environment/where-credentials-are-read/#another-configurations-state).
 
 ## Move the workspace
 
