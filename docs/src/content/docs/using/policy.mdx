@@ -60,7 +60,7 @@ Running `up` again set the denied plan aside. With `length = 2`, OPA returns no 
     length: 2
 ```
 
-The apply will stop twice before the pet is created, for the `attest` and `check` turf actions.
+The apply will stop twice before the pet is created, for the `attest` and `verify` turf actions.
 Ready to apply these changes?
 
 </Agent>
@@ -140,7 +140,7 @@ It approves by the digest of the plan that was checked; a plan that changed sinc
 **Make it a step of the apply.** A turf action can run the same check during the apply, so a run that
 skips the approval pause (`--yes`) cannot skip it. The guardrails example's `guardrails.turf.hcl` binds
 two turf actions `before_create` on `random_pet.name`, with `halt`: `attest` (the agent stands behind the
-provider scan) and `check` (the same rego, against the values about to be created). See
+provider scan) and `verify` (the same rego, against the values about to be created). See
 [Answering a turf action](/docs/using/turf-actions/).
 
 ## The Scalr example

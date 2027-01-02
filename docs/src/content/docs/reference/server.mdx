@@ -53,11 +53,11 @@ credential handed to a server buys its tier's calls and no other. The default is
 | Tier | Tools it lists | What it may do |
 |---|---|---|
 | `read` | `init`, `open`, `close`, `status`, `list`, `watch`, `show`, `output`, `state_list`, `drift_sources`, `provider_search`, `provider_describe`, `skill_deployment`, `skill_authoring`, `skill_guide`, `read_skill_file` | Read workspaces, states, plans, outputs and the provider registry, and wait for drift. Nothing runs: `init`, `open` and `close` only bind the workspace a read needs. |
-| `plan` | the `read` tools, plus `up`, `destroy`, `refresh`, `import`, `invoke`, `plan`, `cancel` | Start runs, every one `plan_only`: it ends `planned`, with a planfile for an applier. `cancel` stops a convergence before its apply begins. |
+| `plan` | the `read` tools, plus `up`, `destroy`, `refresh`, `import`, `invoke`, `plan`, `check`, `cancel` | Start runs, every one `plan_only`: it ends `planned`, with a planfile for an applier. `check` evaluates check blocks against the providers. `cancel` stops a convergence before its apply begins. |
 | `apply` | the `read` tools, plus `apply`, `cancel` | Apply a planfile, or approve a plan waiting at its approval point. It starts no run of its own. |
 | `full` | every tool: the above, plus `taint`, `untaint`, `delete`, `drift` | Everything, `open`'s `force_unlock` included. `drift` changes what the engine reads unattended, so no other tier lists it, and `up` takes `drift: { … }` only here. |
 
-The `read` tier lists 16 tools, `plan` 23, `apply` 18 and `full` 28. Each tool's page says which tiers
+The `read` tier lists 16 tools, `plan` 24, `apply` 18 and `full` 29. Each tool's page says which tiers
 list it: [Tools](/docs/reference/tools/init/).
 
 Tiers split planning from applying. A plan-tier server plans and keeps each plan as a planfile; an
@@ -222,6 +222,9 @@ Publishing a package, the rules for one, and its credentials:
 `refresh`, `import`, `invoke`, `plan`, `apply`, `cancel`) runs. At the deadline the call returns the stage
 the convergence is at, `planning` or `applying`, with `ended: false` and `next` naming the call that
 follows. The convergence goes on in the engine. See [Result shape](/docs/reference/result-shape/).
+
+It bounds `check` too: at the deadline `check` answers `pending`, and the evaluation goes on in the
+engine. With `0`, `check` waits at most 6 minutes.
 
 The default sits under the MCP TypeScript SDK's 60-second request timeout. A client with no cap of its
 own can set it longer. `0` disables it. A `TURF_DEADLINE` that does not read as a duration (`55s`, `5m`

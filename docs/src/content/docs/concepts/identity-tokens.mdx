@@ -94,7 +94,8 @@ decision about who may act on your account.
 Drift detection reads through the same provider blocks, with nobody attached. For a provider that
 signs in with an identity token, the engine mints a token of its own for each read: operation
 `plan`, mode `drift`, a fifteen-minute life. A policy that admits the workspace's plan subject
-admits the read. A policy that pins `turf_mode` has to admit `drift` too.
+admits the read. A policy that pins `turf_mode` has to admit `drift` too. A
+[check](/docs/using/checks/#between-runs) evaluated between runs mints its token the same way.
 
 ## What it does and does not guarantee
 
