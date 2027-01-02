@@ -162,8 +162,9 @@ a wrong one (`TURF_RESTATE_AUTH_TOKEN`). Both are for whoever runs the proxy to 
 - **`stalled`**: a round applied nothing and still defers, so another round would plan the same thing.
   The value the deferral waits on will never become known from here: usually a reference to something
   nothing creates, a provider that can never be configured (missing credentials), or a cycle through a
-  provider block. Read the last plan's `deferred_changes` and the round's diagnostics, change the
-  configuration or the values, and run `up` again.
+  provider block. Read the last plan's `deferred_changes`, the round's `not_opened` (the ephemeral
+  resources that could not be opened) and its diagnostics, change the configuration or the values, and
+  run `up` again.
 - **`exhausted`**: `max_rounds` (default 5) was reached with work still deferred. Run `up` again to go
   on from what was applied, or pass a larger `max_rounds`.
 

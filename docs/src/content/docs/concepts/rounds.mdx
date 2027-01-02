@@ -50,6 +50,9 @@ that accepts unknown configuration is configured at apply instead and may plan m
 - The plan document's `deferred_changes[]` lists each deferred resource with its reason.
 - A module call whose `count` or `for_each` is unknown defers whole: counted in `plan.deferred`, absent
   from `deferred_changes` (its instances cannot be listed before it expands).
+- An ephemeral resource that cannot be opened yet is no change, so `deferred_changes` does not list it.
+  `rounds[].not_opened` names it, with its reason. It is counted when an output, a check or a condition
+  waits for it and nothing else defers.
 - `rounds[].deferred` records each round's count in every result.
 
 | Reason | What happened |
@@ -70,14 +73,15 @@ negative, sensitive) is a plan error. A `count` whose only unknown is an impure 
 **`stalled`**: a round applied nothing and still defers. Another round would plan the same thing, so
 the value it waits on will never become known from here. Usually a reference to something nothing
 creates, a provider that can never be configured (credentials missing), or a cycle through a provider
-block. Read the last plan's `deferred_changes` and the round's diagnostics, change the configuration
+block. Read the last plan's `deferred_changes`, the round's `not_opened` and its diagnostics, change the configuration
 or the values, and run `up` again.
 
 **`exhausted`**: `max_rounds` (default 5) was reached with work still deferred. A long chain may need
 more. Run `up` again to continue from what was applied, or pass a larger `max_rounds`.
 
 The agent's rule, from its skill: converge the configuration as it stands. It never rewrites a
-configuration to stage an apply, and never hard-codes a value to skip a round.
+configuration to stage an apply, and never hard-codes a value to skip a round. The one exception is a
+plan that is refused with what to apply first: it tells you, and takes the steps the message names.
 
 ## Related
 

@@ -142,6 +142,19 @@ moved {
 The plan relocates the object and shows no destroy and create. Keep the block until every workspace
 that holds the old address has applied it. `from` and `to` may be resources or module calls.
 
+When a resource or a module gains `count` or `for_each`, `to` carries the key of the instance that
+keeps the object:
+
+```hcl
+moved {
+  from = module.db
+  to   = module.db["prod"]
+}
+```
+
+A move that would leave part of a module or resource waiting for a later round is refused before
+anything changes, and the message names what to apply first.
+
 ## `removed`: stop managing without destroying
 
 Delete the resource block and declare its removal:

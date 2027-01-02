@@ -100,9 +100,10 @@ yours.
   `module.db.aws_db_instance.main`, `module.net.module.vpc.aws_vpc.this`. That is how a registry or
   git module's resource is reached, since its directory is not yours to write in. A package module's
   own overlays are ignored, with a warning.
-- **Name the module with no instance key.** The trigger binds every instance of a counted or
-  `for_each` call; `module.db["a"]` is refused. A target in a module the overlay's module does not
-  declare is refused.
+- **Every instance, or one.** With no instance key the trigger binds in every instance of a counted or
+  `for_each` call. With one, `module.db["prod"].aws_db_instance.main`, it binds in that instance alone;
+  a key the call does not make fails the plan, naming the keys it does. A target in a module the
+  overlay's module does not declare is refused.
 - **`caller` is the target instance.** The `actions` and the `condition` are the overlay's own
   module's: its actions, variables and locals. An action that reads the module it is bound into
   (`module.db.endpoint` while bound to `module.db.aws_db_instance.main`) is refused as a cycle: read

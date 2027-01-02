@@ -201,7 +201,7 @@ defaults.
 |---|---|
 | `convergence_id` | The run, from any of its results. Omit it to name the run by the workspace it holds (`workspace_alias`). |
 | `refresh` | Read each managed object before planning (default `true`). `false` is `tofu plan -refresh=false`. |
-| `replace` | Addresses to replace in this round even where nothing changed, as `tofu plan -replace`. An `up`'s plan only. |
+| `replace` | Addresses to replace in this round even where nothing changed, as `tofu plan -replace`. An `up`'s plan only. On a resource with `count` or `for_each`, give the instance's key (`aws_instance.web[0]`). |
 
 ## Related
 

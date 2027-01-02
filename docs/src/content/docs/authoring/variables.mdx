@@ -75,6 +75,28 @@ how Turf meets the Terraform rule that ephemeral values are supplied again at ap
 A child module's output may be `ephemeral = true`, so a module can hand its caller a
 secret without the value reaching state or the saved plan. A root output may not.
 
+### Ephemeral resources
+
+An `ephemeral` resource gets its value from a provider, such as a password from a vault or a
+short-lived token. The engine opens it when it is needed and closes it afterwards, and its value never
+reaches state. It takes `count` and `for_each`, and each instance opens on its own:
+
+```hcl
+ephemeral "vault_kv_secret_v2" "db" {
+  for_each = var.databases   # a set of names
+  mount    = "secret"
+  name     = each.key
+}
+
+resource "example_database" "db" {
+  for_each    = var.databases
+  password_wo = ephemeral.vault_kv_secret_v2.db[each.key].data.password
+}
+```
+
+A `count` or `for_each` not known yet defers the resource to a later round. See
+[Where deferrals show](/docs/concepts/rounds/#where-deferrals-show).
+
 ### Write-only arguments
 
 A write-only argument is the only way a secret reaches a managed resource without being kept. The

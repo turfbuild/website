@@ -92,6 +92,10 @@ sensitive values redacted) and its digest (`plan.digest`). `show` reads the docu
 `replace`, `refresh_addresses` and `refresh_drift` are that round's options alone. A round with nothing
 to apply needs no approval: `plan` runs it through to the next plan gate or the end.
 
+**A change in what is sensitive** is an update to approve, as in Terraform, even where no value changes.
+`plan.sensitivity_only` counts those updates, each also in `plan.change`. Applying one writes only the
+state.
+
 **`apply` with the digest is the approval**, of that plan and no other. A digest of any other plan is
 refused, and nothing is applied. The apply stops at the next round's plan gate, at a turf action
 (`awaiting_actions`), or at the run's end.
@@ -126,7 +130,7 @@ The engine re-reads the configuration before applying. If a file the plan parsed
 | `convergence_id` | The run, from any of its results. Omit it to name the run by its workspace. |
 | `workspace_alias` | Without `convergence_id`: the workspace whose run to plan. Omit it for the default. |
 | `refresh` | Read each managed object first (default `true`); `false` plans against the state as recorded. This round only. |
-| `replace` | Addresses to replace in this round, as `tofu plan -replace`. An `up`'s plan only. |
+| `replace` | Addresses to replace in this round, as `tofu plan -replace`. An `up`'s plan only. On a resource with `count` or `for_each`, give the instance's key (`aws_instance.web[0]`): without it nothing is replaced, and the round's diagnostics list the addresses to use. |
 | `refresh_addresses` | Managed resource instance addresses this round reads before planning. Every other row plans from its record, and one that then plans a change is read and planned again. An `up`'s plan only, never with `refresh: false`. This round only. |
 | `refresh_drift` | `true` reads what the workspace's open drift notices name; with `refresh_addresses`, both sets. With nothing open the round reads every object. An `up`'s plan only, never with `refresh: false`. This round only. When notices are open, the note at an `up`'s first plan gate names it. |
 
