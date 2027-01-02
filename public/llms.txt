@@ -56,7 +56,7 @@ The Turf docs are at https://turf.build/docs/ (one current version; features tha
 - [Running Turf in a cluster](https://turf.build/docs/cluster/topology/): topology, images, minimal manifests, credentials, connecting clients, the console, upgrading, an agent in the cluster with kagent.
 - [Security](https://turf.build/docs/security/verify-releases/): verifying a release, air-gapped installation, the NIST SP 800-53 mapping, and [who may act on a stack](https://turf.build/docs/security/engine-access/) when several teams share an engine.
 - [MCP reference](https://turf.build/docs/reference/server/): the server and its flags, the result shape, every tool, the prompts, the resources, the skills and their reference files, the server instructions, the Claude Code slash commands. Generated from the shipping server.
-- [Release notes](https://turf.build/docs/releases/1-7/): 1.0 to 1.7.
+- [Release notes](https://turf.build/docs/releases/1-8/): 1.0 to 1.8.
 
 ## Start here
 
